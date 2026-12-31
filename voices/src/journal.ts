@@ -27,16 +27,23 @@ export function journal(stops:Place[], seen:Ledger, gps:boolean, nearby:(p:Place
     ${action('home',0,'Back to start')}`;
 }
 
-export function conversation(i:number, p:Place, answers:number, saved:boolean) {
+export function conversation(i:number, p:Place, answers:number, saved:boolean, last=answers===2?1:0) {
   const v = voices.find(v=>v.id===p.id)!;
-  return `<p class="tag">FICTIONAL STORY · ${esc(v.topic)}</p>
+  if (saved) return `<p class="tag">FICTIONAL STORY · ${esc(v.topic)}</p>
     <h2>${esc(v.name)}</h2><p class="care">${esc(v.role)}</p>
     <p>“${esc(v.intro)}”</p>
-    ${v.questions.map(([q,a],n) => saved || (answers & (1<<n)) ?
-      `<p class="question">${esc(q)}</p><p>“${esc(a)}”</p>` :
+    ${v.questions.map(([q,a])=>`<p class="question">${esc(q)}</p><p>“${esc(a)}”</p>`).join('')}
+    ${action('journal',0,'Story journal')}`;
+
+  const line = answers ? v.questions[last][1] : v.intro;
+  return `<div class="speaker"><h2>${esc(v.name)}</h2><span>${esc(v.role)}</span></div>
+    <div class="speech">${esc(line)}</div>
+    <span class="utterance" role="status" aria-atomic="true"></span>
+    <div class="dialogue-meta"><span>FICTIONAL STORY · ${esc(v.topic)}</span>
+      <button class="advance"></button></div>
+    <div class="choices">${v.questions.map(([q],n)=>answers & (1<<n) ? '' :
       action('ask'+n,i,esc(q))).join('')}
-    ${!saved && answers>0?action('save',i,'Collect story · +10 knowledge','go'):''}
-    ${saved?action('journal',0,'Story journal'):''}`;
+      ${answers?action('save',i,'Collect story · +10 knowledge','go'):''}</div>`;
 }
 
 export function memorial(i:number, p:Place, saved:boolean) {

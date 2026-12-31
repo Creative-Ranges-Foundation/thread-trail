@@ -100,3 +100,21 @@ test('journal cannot read unseen stories at a distance',()=>{
     assert.equal(html.match(/data-a="route"/g)?.length,stops.length);
   }
 });
+
+test('each live reply replaces the previous line in either order, journal keeps both',()=>{
+  people.forEach((p,i)=>{
+    const v=voices[i];
+    for (const last of [0,1]) {
+      const html=conversation(i,p,3,false,last);
+      assert.ok(html.includes(v.questions[last][1]));
+      assert.ok(!html.includes(v.intro));
+      assert.ok(!html.includes(v.questions[1-last][1]));
+      assert.equal(html.match(/class="speech"/g)?.length,1);
+      assert.match(html,/data-a="save"/);
+    }
+    const saved=conversation(i,p,0,true);
+    assert.ok(saved.includes(v.intro));
+    for(const [,a] of v.questions) assert.ok(saved.includes(a));
+    assert.doesNotMatch(saved,/class="speech"/);
+  });
+});

@@ -1,0 +1,14 @@
+[
+ {"id": "woodend-rsl-memorial", "name": "Woodend War Memorial", "kind": "obelisk", "lng": 144.525129, "lat": -37.356709, "approx": true, "trigger": 50,
+  "note": "Stay on the footpath outside the RSL.",
+  "facts": ["This memorial stands at the Woodend RSL, 32 Anslow Street.", "It remembers the fallen in all wars."],
+  "sources": [["Monument Australia: Woodend War Memorial", "https://monumentaustralia.org.au/themes/conflict/multiple/display/34039-woodend-rsl-war-memorial----"]]},
+ {"id": "woodend-clock-tower", "name": "Woodend Memorial Clock Tower", "kind": "clock_tower", "lng": 144.527454, "lat": -37.357017, "approx": false, "trigger": 50,
+  "note": "The tower stands between two roads. Look at it from the footpath. Don’t cross to it.",
+  "facts": ["The people of Woodend and Newham built this tower as a war memorial. It was dedicated on 3 March 1928.", "It is about 18 metres tall, and Harold Trigg was its designer.", "It remembers people who served in the Boer War, the First World War and the Second World War."],
+  "sources": [["Places of Pride: Woodend Memorial Clock Tower", "https://placesofpride.awm.gov.au/memorials/250261"], ["Monument Australia: War Memorial Clock Tower", "https://monumentaustralia.org.au/themes/conflict/ww1/display/34040-war-memorial-clock-tower"]]},
+ {"id": "woodend-australia-remembers", "name": "Australia Remembers Memorial", "kind": "stone", "lng": 144.529883, "lat": -37.353897, "approx": true, "trigger": 50,
+  "note": "It is near the Information Centre on High Street.",
+  "facts": ["This memorial was dedicated on 15 August 1995, 50 years after the end of the Second World War.", "It honours people from Woodend and district who served."],
+  "sources": [["Monument Australia: Australia Remembers", "https://monumentaustralia.org.au/themes/conflict/multiple/display/106154-australia-remembers"]]}
+]

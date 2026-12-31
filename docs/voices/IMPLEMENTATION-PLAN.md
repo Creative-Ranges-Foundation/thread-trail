@@ -1,6 +1,6 @@
 # Implementation plan
 
-**Stop point: nothing below starts until Shaun has reviewed this set.**
+**Status, 1 January 2027:** Shaun asked to continue. The phase 0 prototype is built in `voices/`. Its phone tests, test walks and routing comparison are still to do, and phase 1 waits for them.
 
 The current game (Thread Trail) stays live and playable throughout. VOICES is built in its own folder and replaces it only when phase 2 passes.
 
@@ -32,6 +32,7 @@ flowchart LR
 Work:
 - Rough Three.js scene with real Woodend tiles, plain blocks and a capsule for the avatar.
 - Run on one iPhone and one mid-range Android: 20 minutes walking, in the browser and from the home screen.
+- The prototype went a little further than plain blocks, with roofs, trees and stand-in figures, so the speed test carries a realistic load.
 - Collect GPS tracks for the simulator.
 - Ten test walks comparing our routes, hosted Valhalla and, if approved, MapQuest.
 - Send MapQuest the five questions in DATA-SOURCES.md.

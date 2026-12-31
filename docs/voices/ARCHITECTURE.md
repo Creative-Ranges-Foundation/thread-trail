@@ -82,7 +82,7 @@ interface Place {
   at: LngLat; confidence: Confidence;
   indoor: boolean;
   triggerM?: number;             // overrides the default for its kind
-  viewingArea?: { at: LngLat; radiusM: number; note: string };
+  viewingAreas?: { at: LngLat; radiusM: number; note: string; checkedOn?: string }[];  // nearest one is used
   safety: { childSafe: boolean; notes: string[]; checkedOn?: string; checkedBy?: string };
   access: { stepFree: 'yes' | 'no' | 'unknown'; hours?: string };
   landmark?: { modelId: string; yawDeg: number; scale: 1; status: 'placeholder' | 'in_review' | 'approved' };

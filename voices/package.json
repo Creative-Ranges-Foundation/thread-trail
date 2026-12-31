@@ -1,0 +1,12 @@
+{
+  "name": "voices",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.ts --bundle --minify --format=iife --target=es2021 --outfile=app.js",
+    "check": "tsc --noEmit",
+    "test": "node --test test/unit.test.ts"
+  },
+  "devDependencies": { "@types/node": "^22", "@types/three": "^0.186.0", "esbuild": "^0.28.2", "typescript": "^5.9.0" },
+  "dependencies": { "three": "^0.188.0" }
+}

@@ -1,0 +1,72 @@
+// Stand-in characters and landmark shapes. All original, built from simple solids. None is a finished model.
+import * as T from 'three';
+const ramp = new T.DataTexture(new Uint8Array([120, 120, 120, 255, 200, 200, 200, 255, 255, 255, 255, 255]), 3, 1); ramp.minFilter = ramp.magFilter = T.NearestFilter; ramp.needsUpdate = true;
+const mats = new Map<string, T.Material>(); const mat = (c: string) => { if (!mats.has(c)) mats.set(c, new T.MeshToonMaterial({ color: c, gradientMap: ramp, side: T.DoubleSide })); return mats.get(c)!; };
+const put = (p: T.Object3D, g: T.BufferGeometry, c: string, x = 0, y = 0, z = 0, s: [number, number, number] = [1, 1, 1]) => { const m = new T.Mesh(g, mat(c)); m.position.set(x, y, z); m.scale.set(...s); m.castShadow = true; p.add(m); return m; };
+/** Join a group's own meshes into one, so a figure costs a few draws and not fifty. */
+const joined = new T.MeshToonMaterial({ vertexColors: true, gradientMap: ramp, side: T.DoubleSide });
+function join(g: T.Object3D) {
+  for (const c of [...g.children]) if (!(c instanceof T.Mesh)) join(c);
+  const all = g.children.filter((c): c is T.Mesh => c instanceof T.Mesh && c.material instanceof T.MeshToonMaterial); if (all.length < 2) return;
+  const p: number[] = [], n: number[] = [], k: number[] = [];
+  for (const m of all) { m.updateMatrix(); const q = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(m.matrix), c = (m.material as T.MeshToonMaterial).color; p.push(...q.getAttribute('position').array); n.push(...q.getAttribute('normal').array); for (let i = 0; i < q.getAttribute('position').count; i++) k.push(c.r, c.g, c.b); g.remove(m); }
+  const o = new T.BufferGeometry(); o.setAttribute('position', new T.Float32BufferAttribute(p, 3)); o.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); o.setAttribute('color', new T.Float32BufferAttribute(k, 3)); const m = new T.Mesh(o, joined); m.castShadow = true; g.add(m);
+}
+const ball = new T.SphereGeometry(1, 10, 7), pill = (r: number, h: number) => new T.CapsuleGeometry(r, h, 3, 9);
+
+export class Avatar {
+  root = new T.Group(); private body = new T.Group(); private legs: T.Group[] = []; private knees: T.Group[] = []; private arms: T.Group[] = []; private head = new T.Group(); private tail?: T.Group; private phase = 0; private found = 0;
+  constructor(readonly who: 'a' | 'b') {
+    const a = who === 'a', skin = a ? '#f0bf98' : '#c98d62', hair = a ? '#5a3524' : '#2d211d', trousers = a ? '#8b7a57' : '#b79a66';
+    this.root.add(this.body);
+    for (const s of [-1, 1]) {
+      const hip = new T.Group(), knee = new T.Group(); hip.position.set(s * .1, .8, 0); put(hip, pill(.085, .26), trousers, 0, -.19, 0); knee.position.y = -.38; put(knee, pill(.07, .24), a ? trousers : skin, 0, -.16, 0); put(knee, ball, '#f4efe3', 0, -.37, .045, [.075, .05, .13]); put(knee, ball, '#c8232c', 0, -.345, .03, [.07, .045, .09]); hip.add(knee); this.body.add(hip); this.legs.push(hip); this.knees.push(knee);
+      const arm = new T.Group(); arm.position.set(s * .235, 1.22, 0); arm.rotation.z = s * .14; put(arm, pill(.066, .2), '#c8232c', 0, -.14, 0); put(arm, ball, '#f8eed8', 0, -.29, 0, [.075, .035, .075]); put(arm, pill(.05, .12), skin, 0, -.39, .02); put(arm, ball, '#0f1c2b', 0, -.49, .03, [.055, .06, .06]); this.body.add(arm); this.arms.push(arm);
+    }
+    put(this.body, pill(.19, .3), '#c8232c', 0, 1.05, 0, [1, 1, .78]); put(this.body, ball, '#a81d25', 0, 1.32, -.06, [.19, .1, .15]);
+    // Backpack, worn on the back (the figure faces +z)
+    const box = new T.BoxGeometry(1, 1, 1, 2, 2, 2); put(this.body, box, '#5c6239', 0, 1.09, -.24, [.34, .42, .2]); put(this.body, box, '#4c5232', 0, 1, -.36, [.25, .19, .07]); put(this.body, pill(.04, .22), '#6f7547', 0, 1.33, -.23).rotation.z = Math.PI / 2;
+    put(this.body, box, '#0f1c2b', 0, 1.18, -.345, [.2, .075, .02]); for (let i = 0; i < 4; i++) put(this.body, ball, '#e0323a', .075 + Math.cos(i * 1.57) * .026, 1.02 + Math.sin(i * 1.57) * .026, -.4, [.027, .027, .01]); put(this.body, ball, '#191513', .075, 1.02, -.408, [.014, .014, .01]);
+    const h = this.head; h.position.y = 1.42; this.body.add(h); put(h, ball, skin, 0, .14, 0, [.165, .185, .17]); put(h, ball, hair, 0, .17, -.035, [.182, .185, .172]);
+    for (const s of [-1, 1]) { put(h, ball, '#ffffff', s * .066, .14, .15, [.03, .042, .02]); put(h, ball, '#5b3418', s * .064, .137, .163, [.02, .032, .014]); put(h, ball, skin, s * .163, .13, 0, [.025, .04, .03]); }
+    put(h, new T.SphereGeometry(1, 16, 8, 0, 6.2832, 0, 1.6), '#f4efe3', 0, .21, -.01, [.192, .165, .195]); put(h, ball, '#c8232c', 0, .225, .2, [.13, .016, .13]); put(h, ball, '#c8232c', 0, .375, -.01, [.022, .014, .022]);
+    if (a) { const t = this.tail = new T.Group(); t.position.set(0, .2, -.19); put(t, ball, '#c8232c', 0, 0, 0, [.04, .04, .04]); put(t, pill(.06, .24), hair, 0, -.15, -.05).rotation.x = .3; h.add(t); }
+    else for (let i = -2; i < 3; i++) put(h, new T.ConeGeometry(.045, .13, 5), hair, i * .055, .07, -.17).rotation.x = -2.5;
+    join(this.root);
+  }
+  discover() { this.found = 1.8; }
+  /** speed in metres a second. Stride length sets the pace, so feet do not slide. */
+  update(dt: number, speed: number, t: number) {
+    const run = Math.min(1, Math.max(0, (speed - 2.2) / 1.6)), amp = Math.min(1, speed / 1.1) * (.5 + run * .35), stride = 1.35 + run * 1.1; this.phase += dt * Math.min(speed, 6) / stride * 2 * Math.PI;
+    const s = Math.sin(this.phase), idle = 1 - Math.min(1, speed / .6);
+    [1, -1].forEach((k, i) => { this.legs[i].rotation.x = -s * k * amp; this.knees[i].rotation.x = Math.max(0, Math.sin(this.phase * 1 + (k > 0 ? 2.2 : 5.34))) * amp * 1.5; this.arms[i].rotation.x = s * k * amp * .9 - run * .5 + idle * Math.sin(t * 1.4 + i) * .03; });
+    this.body.position.y = Math.abs(Math.cos(this.phase)) * .045 * amp * 2 - .02 * amp; this.body.rotation.x = .04 * amp + run * .16; this.head.rotation.y = idle * Math.sin(t * .5) * .35; this.head.rotation.x = 0;
+    if (this.tail) this.tail.rotation.set(-.25 * amp + .1 * Math.sin(this.phase * 2) * amp, 0, s * .18 * amp + idle * Math.sin(t) * .04);
+    if (this.found > 0) { this.found -= dt; const k = Math.min(1, (1.8 - this.found) * 3, this.found * 3); this.arms[1].rotation.x = -2.4 * k; this.head.rotation.x = -.3 * k; this.head.rotation.y = 0; }
+  }
+}
+/** Clock tower stand-in, from register descriptions and photos: 18.3 m, square, tapered. Widths are estimates. */
+export function clockTower() {
+  const g = new T.Group(), cream = '#eadfb9', trim = '#f5edd2', dark = '#39424a', dome = '#66776a';
+  const shaft = (b: number, t: number, y0: number, y1: number, c = cream) => { const m = put(g, new T.CylinderGeometry(t / Math.SQRT2, b / Math.SQRT2, y1 - y0, 4, 1), c, 0, (y0 + y1) / 2, 0); m.rotation.y = Math.PI / 4; return m; };
+  put(g, new T.CylinderGeometry(4.6, 4.6, .5, 24), '#6f8f55', 0, .25, 0); put(g, new T.CylinderGeometry(3.9, 3.9, .54, 24), '#b98b7a', 0, .27, 0);
+  shaft(5.4, 4.8, 0, 6.5); shaft(5.3, 5.3, 6.5, 6.8, trim); shaft(4.9, 4.9, 6.8, 7.1, trim); shaft(4.3, 2.95, 7.1, 16.9); shaft(3.5, 3.5, 16.9, 17.1, trim); shaft(3.2, 3.2, 17.1, 17.25, trim);
+  put(g, new T.CylinderGeometry(1.2, 1.3, .4, 8), cream, 0, 17.4, 0); put(g, new T.SphereGeometry(1.15, 16, 8, 0, 6.2832, 0, 1.571), dome, 0, 17.55, 0, [1, .66, 1]); put(g, new T.CylinderGeometry(.04, .05, 2.6, 6), '#e6e6e6', 0, 19.5, 0);
+  for (let i = 0; i < 4; i++) {
+    const s = new T.Group(); s.rotation.y = i * Math.PI / 2; g.add(s);
+    put(s, new T.BoxGeometry(1.3, 1.1, .08), dark, 0, 2.7, 2.6); put(s, new T.BoxGeometry(.8, .4, .08), dark, 0, 3.7, 2.55);
+    put(s, new T.BoxGeometry(.95, 1.9, .1), dark, 0, 14.3, 1.62); put(s, new T.CylinderGeometry(1, .8, .25, 16, 1, false, -Math.PI / 2, Math.PI), trim, 0, 13.1, 1.68);
+    const rail = new T.CylinderGeometry(.95, .95, .8, 12, 1, true, -Math.PI / 2, Math.PI), r = new T.Mesh(rail, new T.MeshBasicMaterial({ color: '#20262b', wireframe: true })); r.position.set(0, 13.6, 1.68); s.add(r);
+    const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d')!; x.translate(64, 64); x.fillStyle = '#20262b'; x.beginPath(); x.arc(0, 0, 64, 0, 7); x.fill(); x.fillStyle = '#fbf7ea'; x.beginPath(); x.arc(0, 0, 57, 0, 7); x.fill(); x.fillStyle = x.strokeStyle = '#20262b';
+    for (let h = 0; h < 12; h++) { x.save(); x.rotate(h * Math.PI / 6); x.fillRect(-3, -53, 6, h % 3 ? 9 : 15); x.restore(); } const now = new Date(), hr = (now.getHours() % 12 + now.getMinutes() / 60) * Math.PI / 6, mn = now.getMinutes() * Math.PI / 30; x.lineCap = 'round'; for (const [a, l, w] of [[hr, 28, 7], [mn, 42, 5]]) { x.lineWidth = w; x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.sin(a) * l, -Math.cos(a) * l); x.stroke(); }
+    const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; const f = new T.Mesh(new T.CircleGeometry(.95, 24), new T.MeshBasicMaterial({ map: tx })); f.position.set(0, 16, 1.62); s.add(f);
+  }
+  join(g); return g;
+}
+/** General shapes for places without a checked model. */
+export function general(kind: string) {
+  const g = new T.Group(), s = '#cfc6b4';
+  if (kind === 'stone') { put(g, new T.DodecahedronGeometry(1, 0), '#a89f8c', 0, .7, 0, [1.2, .9, .7]); put(g, new T.BoxGeometry(.9, .5, .06), '#4a3d2c', 0, .8, .66).rotation.x = -.25; }
+  else { put(g, new T.BoxGeometry(2.6, .3, 2.6), s, 0, .15, 0); put(g, new T.BoxGeometry(1.7, .9, 1.7), s, 0, .75, 0); put(g, new T.CylinderGeometry(.42, .72, 3.2, 4), s, 0, 2.8, 0).rotation.y = Math.PI / 4; put(g, new T.ConeGeometry(.42, .5, 4), s, 0, 4.65, 0).rotation.y = Math.PI / 4; }
+  join(g); return g;
+}

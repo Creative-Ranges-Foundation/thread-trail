@@ -1,6 +1,6 @@
 # VOICES: Discover Their Stories — specification
 
-Status: draft for review, 1 January 2027. Nothing here has been built. Implementation starts only after Shaun approves this set.
+Status: 1 January 2027. Shaun asked to continue, so phase 0, the phone test, is built in `voices/`. Nothing later has started.
 
 | Document | Covers |
 | --- | --- |

@@ -1,3 +1,4 @@
+import { Encounter, typeReply } from './dialogue.ts';
 import * as T from 'three';
 import { bearing, dist, projector, say, turn, type XY } from './geo.ts';
 import { anchor, collect, people, virtualReach, totals, voices, type Ledger } from './stories.ts';
@@ -154,7 +155,46 @@ async function start() {
 
   // ---------- interface ----------
   const sheet = $('sheet'); let back: Element | null = null;
-  const open = (html: string) => { keys.clear(); setAuto(false); if (sheet.hidden) back = document.activeElement; $('page').innerHTML = html; sheet.hidden = false; $('hud').inert = true; sheet.scrollTop = 0; $('close').focus({ preventScroll: true }); }, shut = () => { if (sheet.hidden) return; sheet.hidden = true; $('hud').inert = false; (back as HTMLElement)?.focus?.({ preventScroll: true }); }; $('close').onclick = shut;
+  const stage = new Encounter();
+  const backdrop = new T.PerspectiveCamera();
+  let cancelReply:(()=>void)|undefined;
+  const endReply = () => {
+    cancelReply?.();
+    cancelReply = undefined;
+    sheet.classList.remove('chat');
+    $('hud').style.visibility = '';
+    canvas.inert = false;
+  };
+  const open = (html:string, speaker?:T.Group) => {
+    const continuing = !!cancelReply && !!speaker;
+    endReply();
+    keys.clear(); setAuto(false);
+    if (sheet.hidden) back = document.activeElement;
+    $('page').innerHTML = html;
+    sheet.hidden = false;
+    $('hud').inert = true;
+    sheet.scrollTop = 0;
+    if (speaker) {
+      sheet.classList.add('chat');
+      $('hud').style.visibility = 'hidden';
+      canvas.inert = true;
+      if (!continuing) stage.start(avatar.root,speaker);
+      cancelReply = typeReply($('page'),still);
+      sheet.setAttribute('aria-label','Conversation');
+      sheet.focus({preventScroll:true});
+    } else {
+      sheet.setAttribute('aria-label','Details');
+      $('close').focus({preventScroll:true});
+    }
+  };
+  const shut = () => {
+    if (sheet.hidden) return;
+    endReply();
+    sheet.hidden=true;
+    $('hud').inert=false;
+    (back as HTMLElement)?.focus?.({preventScroll:true});
+  };
+  $('close').onclick=shut;
   const tell = (h: string, s: string, offer = false) => { open(`<h2>${esc(h)}</h2><p>${esc(s)}</p>${offer ? '<button class="go" data-a="practice">Play from anywhere</button><button class="alt" data-a="test">Run the speed test</button>' : ''}`); };
   const reachable = (p:Place) => {
     if (mode === 'practice') return virtualReach(p,player.pos);
@@ -174,7 +214,8 @@ async function start() {
     const p = places[i];
     if (!seen[p.id] && !reachable(p)) return book();
     active = i; answers = 0;
-    open(p.kind==='person' ? conversation(i,p,0,!!seen[p.id]) : memorial(i,p,!!seen[p.id]));
+    open(p.kind==='person' ? conversation(i,p,0,!!seen[p.id]) : memorial(i,p,!!seen[p.id]),
+      p.kind==='person' && !seen[p.id] ? pins[i].g : undefined);
   };
   const nextStory = () => places.map((p,i)=>({i,p,d:dist(player.pos,p.xy)}))
     .filter(q=>!seen[q.p.id]).sort((a,b)=>a.d-b.d)[0]?.i ?? -1;
@@ -214,7 +255,7 @@ async function start() {
     if (a === 'ask0' || a === 'ask1') {
       if (i!==active) return;
       answers |= 1 << Number(a.slice(-1));
-      return open(conversation(i,places[i],answers,false));
+      return open(conversation(i,places[i],answers,false,Number(a.slice(-1))),pins[i].g);
     }
     if (a === 'save') return save(i);
     if (a === 'route') {
@@ -318,7 +359,32 @@ async function start() {
         world.update(player.pos, RADIUS[cam]);
       }
     } else if (t - slow > .4) { slow = t; world.update(player.pos, 350); }
-    gl.info.reset(); gl.render(scene, eye); if (gl.info.render.calls > peak.calls) peak.calls = gl.info.render.calls; if (gl.info.render.triangles > peak.tris) peak.tris = gl.info.render.triangles;
+    const chatting = !!cancelReply;
+    avatar.root.visible = !chatting;
+    // Keep the map intact behind the encounter, with route markers out of shot.
+    for (const q of pins) {
+      if (!q.person) q.s.visible = !chatting;
+      if (chatting) {
+        q.s.visible = q.ring.visible = false;
+        if (q.person) q.g.visible = false;
+      }
+    }
+    const showRoute = ribbon?.visible;
+    if (chatting) {
+      arrows.visible=false;
+      if (ribbon) ribbon.visible=false;
+    }
+    gl.info.reset();
+    if (chatting) {
+      // Raise the horizon on wide screens so both pairs of feet meet the ground.
+      backdrop.copy(eye,false);
+      const lift = innerWidth >= innerHeight ? .20 : .13;
+      backdrop.setViewOffset(innerWidth,innerHeight,0,innerHeight*lift,innerWidth,innerHeight);
+      gl.render(scene,backdrop);
+      if (ribbon) ribbon.visible = !!showRoute;
+      stage.render(gl,sheet.offsetTop,still ? 0 : t);
+    } else gl.render(scene,eye);
+    if (gl.info.render.calls > peak.calls) peak.calls = gl.info.render.calls; if (gl.info.render.triangles > peak.tris) peak.tris = gl.info.render.triangles;
   };
   player.place([-138, 26], 1.75); wear('a'); $('credit').textContent = m.attribution; (window as any).__voices = { player, world, stats, setCam, get route() { return route; }, peak, seen, turn }; requestAnimationFrame(tick); $('start').classList.add('ready');
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); stats.error = 'The 3D view stopped (graphics memory).'; showResults('The 3D view stopped'); });

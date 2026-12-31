@@ -5,7 +5,7 @@ import { Player } from './player.ts';
 import { goal, inReach, type Place } from './places.ts';
 import { along, LocalGraph, pointAt, type RoutingProvider, type Warning, type WalkRoute } from './route.ts';
 import { Stats } from './stats.ts';
-import { shade, World } from './world.ts';
+import { pave, shade, World } from './world.ts';
 const $ = <E extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as E;
 const esc = (s: string) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 type Cam = 'adventure' | 'map' | 'trail'; type Mode = 'gps' | 'practice' | 'test';
@@ -20,8 +20,9 @@ async function start() {
   const scene = new T.Scene(), eye = new T.PerspectiveCamera(55, 1, .5, 2600), HAZE = new T.Color('#cfe0e3'); scene.fog = new T.Fog(HAZE, 160, 560);
   const sun = new T.DirectionalLight('#ffe2ae', 2.6); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 10, far: 320 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .15;
   scene.add(sun, sun.target, new T.HemisphereLight('#c9defa', '#a89a72', 1.7));
-  const sky = new T.Mesh(new T.SphereGeometry(2000, 24, 12), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, depthTest: false, vertexShader: 'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 p;void main(){float h=p.y;vec3 c=mix(vec3(.96,.88,.72),vec3(.80,.88,.89),smoothstep(-.02,.09,h));c=mix(c,vec3(.36,.62,.84),smoothstep(.06,.55,h));float r=sin(atan(p.x,p.z)*5.+1.)*.012+sin(atan(p.x,p.z)*13.)*.006+.05;c=mix(c,vec3(.52,.66,.68),1.-smoothstep(r-.003,r+.003,h));gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}' })); sky.renderOrder = -20; scene.add(sky);
-  const ground = new T.Mesh(new T.PlaneGeometry(6000, 6000), new T.MeshLambertMaterial({ color: '#9fb574', depthTest: false, depthWrite: false })); ground.rotation.x = -Math.PI / 2; ground.renderOrder = -10; ground.receiveShadow = true; scene.add(ground);
+  const sky = new T.Mesh(new T.SphereGeometry(2000, 24, 12), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, depthTest: false, vertexShader: 'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 p;void main(){float h=p.y;vec3 c=mix(vec3(.96,.88,.72),vec3(.63,.82,.99),smoothstep(-.02,.09,h));c=mix(c,vec3(.055,.34,.89),smoothstep(.06,.55,h));float r=sin(atan(p.x,p.z)*5.+1.)*.012+sin(atan(p.x,p.z)*13.)*.006+.05;c=mix(c,vec3(.21,.40,.43),1.-smoothstep(floor(r*150.)/150.-.001,floor(r*150.)/150.+.001,h));gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}' })); sky.renderOrder = -20; scene.add(sky);
+  const ground = new T.Mesh(new T.PlaneGeometry(6000, 6000), new T.MeshLambertMaterial({ color: '#90bc4e', depthTest: false, depthWrite: false })); ground.rotation.x = -Math.PI / 2; ground.renderOrder = -10; ground.receiveShadow = true; scene.add(ground);
+  pave(ground.material);
   const world = new World('world', m.tiles); scene.add(world.group);
 
   // ---------- places ----------
@@ -42,7 +43,7 @@ async function start() {
   // ---------- route ----------
   const chevron = new T.BufferGeometry(); chevron.setAttribute('position', new T.Float32BufferAttribute([-.75, 0, .5, 0, 0, -.45, 0, 0, .1, 0, 0, -.45, .75, 0, .5, 0, 0, .1], 3));
   const arrows = new T.InstancedMesh(chevron, new T.MeshBasicMaterial({ color: '#ffffff', side: T.DoubleSide, depthWrite: false, transparent: true, opacity: .95 }), 48); arrows.frustumCulled = false; arrows.renderOrder = 5; scene.add(arrows);
-  const ribbonMat = new T.MeshBasicMaterial({ color: '#35c6f4', transparent: true, opacity: .6, depthWrite: false, side: T.DoubleSide }); let ribbon: T.Mesh | null = null, wide = 0;
+  const ribbonMat = new T.MeshBasicMaterial({ color: '#00caff', transparent: true, opacity: .87, depthWrite: false, side: T.DoubleSide }); let ribbon: T.Mesh | null = null, wide = 0;
   let route: WalkRoute | null = null, stop = 0, asked = 0, offSince = 0, calm = 0;
   const drawRibbon = (w: number) => {
     if (ribbon) { scene.remove(ribbon); ribbon.geometry.dispose(); ribbon = null; } wide = w; if (!route) return; const p: number[] = [], l = route.geometry;
@@ -50,7 +51,9 @@ async function start() {
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); ribbon = new T.Mesh(g, ribbonMat); ribbon.renderOrder = 4; scene.add(ribbon);
   };
   const plan = async () => { const n = ++asked, r = await router.walk({ from: player.pos, to: goal(places[stop], player.pos) }); if (n !== asked) return; route = r; offSince = 0; drawRibbon(wide || 1.3); const care = 'Use the footpath, and cross only at crossings.'; $('warn').textContent = [...r.warnings.map(w => WARN[w]).filter(Boolean), care].join(' '); clearTimeout(calm); calm = window.setTimeout(() => { $('warn').textContent = care; }, 12000); };
-  const choose = (i: number) => { stop = i; plan(); };
+  const choose = (i: number) => { stop = i;
+    $('target').textContent = places[i].name;
+    plan(); };
 
   // ---------- player and cameras ----------
   let avatar = new Avatar('a'); scene.add(avatar.root); let mode: Mode | null = null, cam: Cam = 'adventure', look = 0, lookUp = 0, lookAt = 0, zoom = 1, spin = 0;
@@ -58,6 +61,13 @@ async function start() {
   const at = new T.Vector3(), aim = new T.Vector3(), cur = { p: new T.Vector3(), a: new T.Vector3(), fov: 55, set: false };
   const pose = () => {
     const [x, y] = player.pos;
+    if (!$('start').hidden) {
+      const side = innerWidth >= 850 && innerHeight >= 550;
+      const d = side ? 4 : Math.max(6.4, 2.6 * innerHeight / Math.max(125, innerHeight - 480));
+      at.set(x-d, 1.65, -y+d*.2);
+      aim.set(x, side ? .96 : 1 + (innerHeight * .13 - 118)*d*.84/innerHeight, -y+(side ? innerWidth/innerHeight*.91 : 0));
+      return 46;
+    }
     if (cam === 'adventure') { const h = player.heading + look, f = innerHeight > innerWidth ? 1 : .85; at.set(x - Math.sin(h) * 6.2 * f, 3 + lookUp * 3, -(y - Math.cos(h) * 6.2 * f)); aim.set(x + Math.sin(h) * 7, 1.9 - lookUp * 1.5, -(y + Math.cos(h) * 7)); return 58; }
     if (cam === 'map') { const h = spin, d = 190 * zoom, p = .87; at.set(x - Math.sin(h) * Math.cos(p) * d, Math.sin(p) * d, -(y - Math.cos(h) * Math.cos(p) * d)); aim.set(x, 0, -y); return 40; }
     const l = [...places.map(p => p.xy), player.pos], x0 = Math.min(...l.map(p => p[0])), x1 = Math.max(...l.map(p => p[0])), y0 = Math.min(...l.map(p => p[1])), y1 = Math.max(...l.map(p => p[1])), d = Math.max((y1 - y0 + 330) / .63, (x1 - x0 + 210) / .63 / Math.min(1.4, innerWidth / innerHeight)) * zoom, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2; aim.set(cx, 0, -cy); at.set(cx, d * .9, -cy + d * .42); return 35;
@@ -95,7 +105,7 @@ async function start() {
 
   // ---------- interface ----------
   const sheet = $('sheet'); let back: Element | null = null;
-  const open = (html: string) => { back = document.activeElement; $('page').innerHTML = html; sheet.hidden = false; sheet.scrollTop = 0; $('close').focus({ preventScroll: true }); }, shut = () => { if (sheet.hidden) return; sheet.hidden = true; (back as HTMLElement)?.focus?.({ preventScroll: true }); }; $('close').onclick = shut;
+  const open = (html: string) => { setAuto(false); back = document.activeElement; $('page').innerHTML = html; sheet.hidden = false; $('hud').inert = true; sheet.scrollTop = 0; $('close').focus({ preventScroll: true }); }, shut = () => { if (sheet.hidden) return; sheet.hidden = true; $('hud').inert = false; (back as HTMLElement)?.focus?.({ preventScroll: true }); }; $('close').onclick = shut;
   const tell = (h: string, s: string, offer = false) => { open(`<h2>${esc(h)}</h2><p>${esc(s)}</p>${offer ? '<button class="go" data-a="practice">Practise here</button><button class="alt" data-a="test">Run the speed test</button>' : ''}`); };
   const story = (p: Place) => open(`<p class="tag">Discovered</p><h2>${esc(p.name)}</h2><p class="care">${esc(p.note)}</p>${p.facts.map(f => `<p>${esc(f)}</p>`).join('')}<div class="hold"><b>Placeholder</b><p>A real story from a local family will go here, once we have one with permission.</p></div><p class="src">Sources: ${p.sources.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join(', ')}. The model is a stand-in, not a finished likeness.</p>${places.every(q => seen[q.id]) ? '<p><b>You’ve finished the Woodend trail.</b></p>' : ''}`);
   const find = (i: number) => { const p = places[i]; seen[p.id] ??= new Date().toISOString(); try { localStorage.setItem('voices-step1', JSON.stringify(seen)); } catch {} (pins[i].s.material as T.SpriteMaterial).map = icon(i, true); avatar.discover(); story(p); const next = places.findIndex(q => !seen[q.id]); if (next >= 0) choose(next); trail(); };
@@ -125,7 +135,7 @@ async function start() {
     if (k === 'gps') { const D = DeviceOrientationEvent as any; try { if (D?.requestPermission) await D.requestPermission(); } catch {} addEventListener('deviceorientationabsolute' in window ? 'deviceorientationabsolute' as any : 'deviceorientation', onTurn); player.fixes = 0; gps(); player.place([-150, 22], 1.3); }
     else { player.place(k === 'test' ? places[0].xy : [-138, 26], 1.75); player.want = null; }
     if (k === 'test') { setCam('adventure'); trailLine = []; let f = places[0].xy; for (const p of places.slice(1)) { const to = goal(p, f); trailLine.push(...(await router.walk({ from: f, to })).geometry); f = to; } testAt = now() + 3; stats.reset(); choose(1); }
-    else choose(k === 'practice' ? 1 : nearest());
+    else { setCam('adventure'); choose(k === 'practice' ? 1 : nearest()); }
     cur.set = false; stats.reset(); trail();
   };
   $('goGps').onclick = () => begin('gps'); $('goPractice').onclick = () => begin('practice'); $('goTest').onclick = () => begin('test');
@@ -136,7 +146,7 @@ async function start() {
     requestAnimationFrame(tick); if (document.hidden) { last = 0; return; } if (last && ms - last < 14) return;          // cap fast screens near 60
     const real = last ? ms - last : 16, dt = Math.min(.1, real / 1000), t = ms / 1000; last = ms; if (mode) stats.frame(real);
     if (mode === 'gps') player.follow(dt);
-    else if (mode === 'practice') {
+    else if (mode === 'practice' && sheet.hidden) {
       let x = stick.x + +keys.has('ArrowRight') - +keys.has('ArrowLeft'), y = stick.y + +keys.has('ArrowUp') - +keys.has('ArrowDown'); const l = Math.hypot(x, y);
       if (l > .1) { const v = Math.min(1, l) * (cam === 'adventure' ? 4 : 14); const h = (cam === 'adventure' ? player.heading + look : cam === 'map' ? spin : 0); if (cam === 'adventure') { player.heading += x * dt * 1.7; const f = y / l * v * (y < 0 ? .5 : 1); player.want = null; player.drive(Math.sin(player.heading) * f, Math.cos(player.heading) * f, dt); player.want = null; } else player.drive((x * Math.cos(h) + y * Math.sin(h)) / l * v, (-x * Math.sin(h) + y * Math.cos(h)) / l * v, dt); if (auto) setAuto(false); }
       else if (auto && route) { const a = along(route.geometry, player.pos); if (a.left < .5) { setAuto(false); player.drive(0, 0, dt); } else { const p = pointAt(route.geometry, a.done + 3).at, d = dist(p, player.pos) || 1, v = Math.min(3.4, a.left); player.drive((p[0] - player.pos[0]) / d * v, (p[1] - player.pos[1]) / d * v, dt); } } else player.drive(0, 0, dt);
@@ -145,7 +155,7 @@ async function start() {
       if (k < 1) { const p = pointAt(trailLine, k * L), n = pointAt(trailLine, k * L + 2).at; player.drive((p.at[0] - player.pos[0]) / dt, (p.at[1] - player.pos[1]) / dt, dt); player.want = bearing(p.at, n); const c: Cam = k < .55 ? 'adventure' : k < .8 ? 'map' : k < .9 ? 'trail' : 'adventure'; if (c !== cam) setCam(c); $('count').textContent = `Speed test: ${Math.ceil(75 - q)} s left`; }
       else { mode = null; document.body.dataset.mode = ''; $('count').textContent = ''; showResults('Speed test finished'); }
     }
-    const [x, y] = player.pos; avatar.root.position.set(x, 0, -y); avatar.root.rotation.y = Math.PI - player.heading; const big = cam === 'adventure' ? 1 : cam === 'map' ? 5 * zoom : 22; avatar.root.scale.setScalar(big); avatar.update(dt, mode === 'test' ? 3 : player.speed / Math.max(1, big * .5), t);
+    const [x, y] = player.pos; avatar.root.position.set(x, 0, -y); avatar.root.rotation.y = mode ? Math.PI - player.heading : -1.05; const big = cam === 'adventure' ? 1 : cam === 'map' ? 5 * zoom : 22; avatar.root.scale.setScalar(big); avatar.update(dt, mode === 'test' ? 3 : player.speed / Math.max(1, big * .5), t);
     if (cam === 'adventure' && t - lookAt / 1000 > 4 && !touch.size) { look *= Math.exp(-dt * 2); lookUp *= Math.exp(-dt * 2); }
     const fov = pose(), k = cur.set ? 1 - Math.exp(-dt * (cam === 'adventure' ? 5 : 4)) : 1; if (player.jumped) { cur.set = false; player.jumped = false; } cur.p.lerp(at, k); cur.a.lerp(aim, k); cur.fov += (fov - cur.fov) * k; cur.set = true;
     eye.position.copy(cur.p); eye.lookAt(cur.a); if (Math.abs(eye.fov - cur.fov) > .01) { eye.fov = cur.fov; eye.updateProjectionMatrix(); } sky.position.copy(eye.position);
@@ -161,7 +171,8 @@ async function start() {
         slow = t; let s = route.steps[route.steps.length - 1], to = a.left; for (const e of route.steps.slice(1)) { const g = along(route.geometry, e.at).done; if (g > a.done + 4) { s = e; to = g - a.done; break; } }
         $('turn').dataset.turn = s.turn; $('how').textContent = s.turn === 'arrive' ? places[stop].name : s.text; $('far').textContent = `In ${say(to)}`; $('left').textContent = `${say(a.left)} · ${Math.max(1, Math.round(a.left / 72))} min`;
         if (mode !== 'test' && a.off > 30) { if (!offSince) offSince = t; else if (t - offSince > (mode === 'gps' ? 10 : 2)) plan(); } else offSince = 0;
-        near = mode === 'test' ? -1 : places.findIndex((p, i) => !seen[p.id] && inReach(p, player.pos, mode === 'gps' ? player.acc : 0)); if (near < 0 && mode !== 'test' && inReach(places[stop], player.pos, mode === 'gps' ? player.acc : 0)) near = stop; $('found').hidden = near < 0; if (near >= 0) $('foundName').textContent = places[near].name;
+        const reachable = (p: Place) => inReach(p, player.pos, mode === 'gps' ? player.acc : 0);
+        near = mode === 'test' ? -1 : reachable(places[stop]) ? stop : places.findIndex(p => !seen[p.id] && reachable(p)); $('found').hidden = near < 0; if (near >= 0) $('foundName').textContent = places[near].name;
         if (mode === 'gps') $('count').textContent = away ? 'Outside the Woodend test area' : now() - lastSeen > 30 ? 'Your phone has lost you. Try moving into the open.' : player.acc > 50 ? 'Your phone is finding you' : player.fixes ? `GPS within ${Math.round(player.acc)} m` : 'Your phone is finding you'; else if (mode === 'practice') $('count').textContent = 'Practice';
         world.update(player.pos, RADIUS[cam]);
       }
@@ -172,3 +183,4 @@ async function start() {
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); stats.error = 'The 3D view stopped (graphics memory).'; showResults('The 3D view stopped'); });
 }
 start().catch(e => { console.error(e); $('fail').hidden = false; });
+

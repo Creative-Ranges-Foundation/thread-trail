@@ -1,10 +1,12 @@
-# VOICES: phone test (phase 0)
+# VOICES · Woodend Memorial Trail
 
-A rough 3D Woodend for testing speed, battery, location and routes on real phones. It is a trial and not the finished game. See `docs/voices/IMPLEMENTATION-PLAN.md`.
+Collect stories for VOICES in two modes. Open `/voices/` on the site.
 
-- Open `/voices/` on the site. "Practise" works anywhere, "Walk in Woodend" needs GPS, and the speed test takes 75 seconds.
-- The menu button shows results. Nothing is sent anywhere. "Copy results" leaves out where the player went.
-- Figures and memorial models are stand-ins. Viewing points for the clock tower are provisional and nobody has checked them on foot.
+- **Play from anywhere** needs no GPS. Walk with the joystick or arrow keys. Journal → Go follows a route automatically. Tap a nearby person to ask a question, then collect their story. Open a memorial to read and collect its history.
+- **Walk in Woodend** uses GPS. Routes to fictional characters lead to the nearest memorial area. Talk on screen from a safe spot. Never look for these characters in real life. The clock tower viewing points remain provisional and have not been checked on foot.
+- One journal per browser and origin. The existing `voices-step1` key stores discovery IDs and dates. Totals derive from those entries. Each of 8 fictional conversations gives 1 token and 10 knowledge. Each of 3 memorials gives 1 token and 50 knowledge. Maximum 11 tokens and 230 knowledge. Clearing site data removes progress.
+- Characters, conversations, outfits and virtual positions in `src/stories.ts` are illustrative fiction. Never treat them as contributed family testimony. Memorial records link to historical sources. Only replace fiction with real testimony after permissions and editorial review. No recordings or uploads are made by the journal.
+- The 75-second performance test does not collect stories. The menu shows results. Copy results excludes GPS coordinates. Exporting the walk path separately includes them.
 
 ## Build
 
@@ -15,3 +17,4 @@ World data: `python3 tools/voices/fetch.py`, then `python3 tools/voices/build.py
 `src/route.ts` holds the `RoutingProvider` contract. Routing runs on the phone; a MapQuest adapter would be a second provider.
 
 Uses Three.js (MIT). Map data © OpenStreetMap contributors, Overture Maps Foundation, under the Open Database Licence.
+

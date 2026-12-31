@@ -1,6 +1,8 @@
 import * as T from 'three';
 import { bearing, dist, projector, say, turn, type XY } from './geo.ts';
-import { Avatar, clockTower, general } from './figures.ts';
+import { anchor, collect, people, virtualReach, totals, voices, type Ledger } from './stories.ts';
+import { conversation, journal, memorial, receipt } from './journal.ts';
+import { storyteller, Avatar, clockTower, general } from './figures.ts';
 import { Player } from './player.ts';
 import { goal, inReach, type Place } from './places.ts';
 import { along, LocalGraph, pointAt, type RoutingProvider, type Warning, type WalkRoute } from './route.ts';
@@ -14,7 +16,7 @@ const WARN: Partial<Record<Warning, string>> = { busy_road: 'Part of this walk i
 
 async function start() {
   const [m, walk] = await Promise.all(['manifest', 'walk'].map(async f => { const r = await fetch(`world/${f}.json`); if (!r.ok) throw Error(`${f} ${r.status}`); return r.json(); }));
-  const places: Place[] = m.places, router: RoutingProvider = new LocalGraph(walk, m.crossings), toXY = projector(m.origin), stats = new Stats(), player = new Player();
+  const memorials: Place[] = m.places, places = [...memorials, ...people], router: RoutingProvider = new LocalGraph(walk, m.crossings), toXY = projector(m.origin), stats = new Stats(), player = new Player();
   const canvas = $<HTMLCanvasElement>('view'), gl = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'default' });
   gl.setPixelRatio(Math.min(devicePixelRatio, 2)); gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFShadowMap; gl.info.autoReset = false;
   const scene = new T.Scene(), eye = new T.PerspectiveCamera(55, 1, .5, 2600), HAZE = new T.Color('#b0ddff'); scene.fog = new T.Fog(HAZE, 160, 560);
@@ -28,16 +30,33 @@ async function start() {
   // ---------- places ----------
   const icon = (i: number, done: boolean) => {
     const c = document.createElement('canvas'); c.width = 128; c.height = 168; const x = c.getContext('2d')!; x.translate(64, 62);
+    if (places[i].kind === 'person') {
+      x.fillStyle = done ? '#86d54e' : '#60f2ee';
+      x.fillRect(-54,-40,108,80); x.fillRect(-34,40,24,18);
+      x.fillStyle = '#10233c'; x.fillRect(-46,-32,92,64);
+      x.fillStyle = '#fff4c6';
+      if (done) { x.font = 'bold 48px sans-serif'; x.fillText('✓',-19,18); }
+      else for (const dx of [-26,0,26]) x.fillRect(dx-7,-7,14,14);
+      const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
+    }
     x.fillStyle = '#f5b02e'; x.beginPath(); x.moveTo(-20, 48); x.lineTo(0, 100); x.lineTo(20, 48); x.fill(); x.beginPath(); x.arc(0, 0, 58, 0, 7); x.fill(); x.fillStyle = done ? '#5e7a5b' : '#0f1c2b'; x.beginPath(); x.arc(0, 0, 48, 0, 7); x.fill();
     x.fillStyle = '#ffdf94'; x.beginPath(); if (places[i].kind === 'clock_tower') { x.moveTo(-16, 34); x.lineTo(-10, -18); x.lineTo(10, -18); x.lineTo(16, 34); x.fill(); x.fillRect(-13, -24, 26, 6); x.beginPath(); x.arc(0, -24, 10, Math.PI, 0); x.fill(); x.fillRect(-1.5, -42, 3, 10); x.fillStyle = '#0f1c2b'; x.beginPath(); x.arc(0, -7, 6, 0, 7); x.fill(); } else if (places[i].kind === 'stone') { x.ellipse(0, 10, 30, 22, 0, 0, 7); x.fill(); x.fillStyle = '#0f1c2b'; x.fillRect(-15, 3, 30, 12); } else { x.moveTo(0, -36); x.lineTo(9, -26); x.lineTo(13, 22); x.lineTo(-13, 22); x.lineTo(-9, -26); x.fill(); x.fillRect(-24, 24, 48, 9); }
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
   };
-  const seen: Record<string, string> = JSON.parse(localStorage.getItem('voices-step1') || '{}');
+  const seen: Ledger = {};
+  const loadProgress = () => {
+    try {
+      const prior = JSON.parse(localStorage.getItem('voices-step1') || '{}');
+      for (const p of places) if (typeof prior?.[p.id] === 'string') seen[p.id] = prior[p.id];
+    } catch { /* Storage may be unavailable in private browsing. */ }
+  };
+  loadProgress();
   const pins = places.map((p, i) => {
-    const g = p.kind === 'clock_tower' ? clockTower() : general(p.kind); g.position.set(p.xy[0], 0, -p.xy[1]); if (p.kind === 'clock_tower') g.rotation.y = .2; scene.add(g);
-    const s = new T.Sprite(new T.SpriteMaterial({ map: icon(i, !!seen[p.id]), depthTest: false, fog: false })); s.center.set(.5, 0); s.position.set(p.xy[0], p.kind === 'clock_tower' ? 21.5 : 6, -p.xy[1]); s.renderOrder = 20; scene.add(s);
-    const v = goal(p, [-150, 22]), ring = new T.Mesh(new T.RingGeometry(1.6, 2, 40), new T.MeshBasicMaterial({ color: '#ffc44d', transparent: true, opacity: .9, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.set(v[0], .06, -v[1]); ring.renderOrder = 3; scene.add(ring);
-    return { p, s, ring };
+    const person = p.kind === 'person';
+    const g = person ? storyteller(voices[i-memorials.length]) : p.kind === 'clock_tower' ? clockTower() : general(p.kind); g.position.set(p.xy[0], 0, -p.xy[1]); if (p.kind === 'clock_tower') g.rotation.y = .2; scene.add(g);
+    const s = new T.Sprite(new T.SpriteMaterial({ map: icon(i, !!seen[p.id]), depthTest: false, fog: false })); s.center.set(.5, 0); s.position.set(p.xy[0], p.kind === 'clock_tower' ? 21.5 : person ? 2.35 : 6, -p.xy[1]); s.renderOrder = 20; scene.add(s);
+    const v = goal(p, [-150, 22]), ring = new T.Mesh(new T.RingGeometry(1.6, 2, 40), new T.MeshBasicMaterial({ color: person ? '#60f2ee' : '#ffc44d', transparent: true, opacity: .9, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.set(v[0], .06, -v[1]); ring.renderOrder = 3; scene.add(ring);
+    return { p, s, ring, g, person };
   });
 
   // ---------- route ----------
@@ -50,10 +69,31 @@ async function start() {
     for (let i = 0; i + 1 < l.length; i++) { const a = l[i], b = l[i + 1], L = dist(a, b) || 1, x = -(b[1] - a[1]) / L * w / 2, y = (b[0] - a[0]) / L * w / 2, q = [[a[0] + x, a[1] + y], [a[0] - x, a[1] - y], [b[0] - x, b[1] - y], [b[0] + x, b[1] + y]]; for (const k of [0, 1, 2, 0, 2, 3]) p.push(q[k][0], .05, -q[k][1]); if (i) for (let j = 0; j < 8; j++) { const c = (k: number) => [a[0] + Math.cos(k * Math.PI / 4) * w / 2, .05, -(a[1] + Math.sin(k * Math.PI / 4) * w / 2)]; p.push(a[0], .05, -a[1], ...c(j), ...c(j + 1)); } }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); ribbon = new T.Mesh(g, ribbonMat); ribbon.renderOrder = 4; scene.add(ribbon);
   };
-  const plan = async () => { const n = ++asked, r = await router.walk({ from: player.pos, to: goal(places[stop], player.pos) }); if (n !== asked) return; route = r; offSince = 0; drawRibbon(wide || 1.3); const care = 'Use the footpath, and cross only at crossings.'; $('warn').textContent = [...r.warnings.map(w => WARN[w]).filter(Boolean), care].join(' '); clearTimeout(calm); calm = window.setTimeout(() => { $('warn').textContent = care; }, 12000); };
-  const choose = (i: number) => { stop = i;
+  const destination = () => mode === 'gps' ? anchor(places[stop], memorials) : places[stop];
+  const plan = async () => {
+    const n = ++asked;
+    const r = await router.walk({ from:player.pos, to:goal(destination(),player.pos) });
+    if (n!==asked) return;
+    route = r;
+    autoDistance = offSince = 0;
+    drawRibbon(wide || 1.3);
+    clearTimeout(calm);
+    if (mode==='practice') {
+      $('warn').textContent = 'Use the joystick or arrows, or choose Walk for me.';
+      return;
+    }
+    const care = 'Use the footpath, and cross only at crossings.';
+    $('warn').textContent = [...r.warnings.map(w=>WARN[w]).filter(Boolean),care].join(' ');
+    calm = window.setTimeout(()=>{ $('warn').textContent=care; },12000);
+  };
+  const choose = (i:number) => {
+    stop = i;
     $('target').textContent = places[i].name;
-    plan(); };
+    $('found').hidden = true;
+    near = -1;
+    setAuto(false);
+    plan();
+  };
 
   // ---------- player and cameras ----------
   let avatar = new Avatar('a'); scene.add(avatar.root); let mode: Mode | null = null, cam: Cam = 'adventure', look = 0, lookUp = 0, lookAt = 0, zoom = 1, spin = 0;
@@ -82,36 +122,81 @@ async function start() {
 
   // ---------- practice controls ----------
   const keys = new Set<string>(), stick = { x: 0, y: 0, id: -1 }; let auto = false;
-  addEventListener('keydown', e => { if (e.key.startsWith('Arrow')) { keys.add(e.key); if (mode) e.preventDefault(); } if (e.key === 'Escape') shut(); }); addEventListener('keyup', e => keys.delete(e.key));
+  addEventListener('keydown', e => { if (sheet.hidden && e.key.startsWith('Arrow')) { keys.add(e.key); if (mode) e.preventDefault(); } if (e.key === 'Escape') shut(); }); addEventListener('keyup', e => keys.delete(e.key));
   const pad = $('pad'), nub = pad.firstElementChild as HTMLElement, push = (e: PointerEvent) => { const r = pad.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width * 2 - 1, y = 1 - (e.clientY - r.top) / r.height * 2; const l = Math.max(1, Math.hypot(x, y)); stick.x = x / l; stick.y = y / l; nub.style.transform = `translate(${stick.x * 30}px,${-stick.y * 30}px)`; setAuto(false); };
   pad.onpointerdown = e => { stick.id = e.pointerId; pad.setPointerCapture(e.pointerId); push(e); }; pad.onpointermove = e => { if (e.pointerId === stick.id) push(e); }; pad.onpointerup = pad.onpointercancel = () => { stick.id = -1; stick.x = stick.y = 0; nub.style.transform = ''; };
-  const setAuto = (v: boolean) => { auto = v; $('auto').setAttribute('aria-pressed', String(v)); $('auto').textContent = v ? 'Stop' : 'Walk for me'; }; $('auto').onclick = () => setAuto(!auto);
+  let autoDistance = 0;
+  const setAuto = (v: boolean) => { auto = v;
+    $('auto').setAttribute('aria-pressed', String(v));
+    $('auto').textContent = v ? 'Stop' : 'Walk for me';
+  };
+  $('auto').onclick = () => {
+    if (auto) setAuto(false);
+    else { plan(); setAuto(true); }
+  };
 
   // ---------- GPS ----------
-  let watch = 0, origin = 0, lastSeen = 0, compass: number | undefined, compassAt = 0, away = false; const now = () => performance.now() / 1000;
+  let watch: number | null = null, origin = 0, lastSeen = 0, compass: number | undefined, compassAt = 0, away = false; const now = () => performance.now() / 1000;
   const gps = () => {
     if (!navigator.geolocation) return gpsFail('This browser can’t find your location.'); origin = Date.now(); lastSeen = now();
     watch = navigator.geolocation.watchPosition(p => {
+      if (mode !== 'gps') return;
       const c = p.coords, t = Math.max(p.timestamp - origin, 0) / 1000 + 1; if (Date.now() - p.timestamp > 10000) return; const n = now(), g = stats.gps; if (g.last) g.gap = Math.max(g.gap, n - g.last); g.last = lastSeen = n; g.fixes++; g.acc.push(c.accuracy); stats.track.push({ t: Math.round(t), lat: c.latitude, lng: c.longitude, acc: Math.round(c.accuracy) });
       const xy = toXY(c.longitude, c.latitude), d = Math.hypot(...xy); stats.error = '';
-      if (d > 1500) { if (!away) { away = true; tell(`You’re about ${say(d)} from Woodend`, 'This test only has Woodend in it. You can still use the speed test, or practise here.', true); } return; } away = false;
-      const first = !player.fixes; if (!player.fix({ at: xy, acc: c.accuracy, t, heading: n - compassAt < 2 ? compass : undefined })) g.thrown++; if (first) { cur.set = false; choose(nearest()); }
-    }, e => { if (e.code === 1) gpsFail('Location is turned off for this page. Allow it in your browser settings, then try again.'); else stats.error = 'No position found'; }, { enableHighAccuracy: true, maximumAge: 1000, timeout: 30000 });
+      if (d > 1500) { if (!away) { away = true; tell(`You’re about ${say(d)} from Woodend`, 'Play from anywhere to collect the same stories and tokens without GPS.', true); } return; } away = false;
+      const first = !player.fixes; if (!player.fix({ at: xy, acc: c.accuracy, t, heading: n - compassAt < 2 ? compass : undefined })) g.thrown++; if (first) { cur.set = false; choose(nearest()); trail(); }
+    }, e => { if (mode !== 'gps') return; if (e.code === 1) gpsFail('Location is turned off for this page. Allow it in your browser settings, then try again.'); else { stats.error = 'No position found'; if (!player.fixes && sheet.hidden) gpsFail('No position yet. You can collect the same stories without GPS.'); } }, { enableHighAccuracy: true, maximumAge: 1000, timeout: 30000 });
   };
   const gpsFail = (s: string) => { stats.error = s; tell('We can’t see where you are', s, true); };
-  const nearest = () => places.reduce((b, p, i) => dist(player.pos, p.xy) < dist(player.pos, places[b].xy) ? i : b, 0);
+  const nearest = () => memorials.reduce((b, p, i) => dist(player.pos, p.xy) < dist(player.pos, places[b].xy) ? i : b, 0);
   const onTurn = (e: DeviceOrientationEvent & { webkitCompassHeading?: number }) => { const h = e.webkitCompassHeading ?? (e.absolute && e.alpha != null ? 360 - e.alpha : undefined); if (h != null) { compass = h * Math.PI / 180; compassAt = now(); } };
   let lock: any = null; const awake = async () => { try { lock = await (navigator as any).wakeLock?.request('screen'); } catch {} }; document.addEventListener('visibilitychange', () => { if (!document.hidden && mode) awake(); });
 
   // ---------- interface ----------
   const sheet = $('sheet'); let back: Element | null = null;
-  const open = (html: string) => { setAuto(false); back = document.activeElement; $('page').innerHTML = html; sheet.hidden = false; $('hud').inert = true; sheet.scrollTop = 0; $('close').focus({ preventScroll: true }); }, shut = () => { if (sheet.hidden) return; sheet.hidden = true; $('hud').inert = false; (back as HTMLElement)?.focus?.({ preventScroll: true }); }; $('close').onclick = shut;
-  const tell = (h: string, s: string, offer = false) => { open(`<h2>${esc(h)}</h2><p>${esc(s)}</p>${offer ? '<button class="go" data-a="practice">Practise here</button><button class="alt" data-a="test">Run the speed test</button>' : ''}`); };
-  const story = (p: Place) => open(`<p class="tag">Discovered</p><h2>${esc(p.name)}</h2><p class="care">${esc(p.note)}</p>${p.facts.map(f => `<p>${esc(f)}</p>`).join('')}<div class="hold"><b>Placeholder</b><p>A real story from a local family will go here, once we have one with permission.</p></div><p class="src">Sources: ${p.sources.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join(', ')}. The model is a stand-in, not a finished likeness.</p>${places.every(q => seen[q.id]) ? '<p><b>You’ve finished the Woodend trail.</b></p>' : ''}`);
-  const find = (i: number) => { const p = places[i]; seen[p.id] ??= new Date().toISOString(); try { localStorage.setItem('voices-step1', JSON.stringify(seen)); } catch {} (pins[i].s.material as T.SpriteMaterial).map = icon(i, true); avatar.discover(); story(p); const next = places.findIndex(q => !seen[q.id]); if (next >= 0) choose(next); trail(); };
-  const trail = () => { $('stops').innerHTML = places.map((p, i) => `<button data-stop="${i}" aria-label="${esc(p.name)}${seen[p.id] ? ', found' : ''}" class="${seen[p.id] ? 'done' : ''}" aria-pressed="${i === stop}">${seen[p.id] ? '✓' : i + 1}</button>`).join(''); };
+  const open = (html: string) => { keys.clear(); setAuto(false); if (sheet.hidden) back = document.activeElement; $('page').innerHTML = html; sheet.hidden = false; $('hud').inert = true; sheet.scrollTop = 0; $('close').focus({ preventScroll: true }); }, shut = () => { if (sheet.hidden) return; sheet.hidden = true; $('hud').inert = false; (back as HTMLElement)?.focus?.({ preventScroll: true }); }; $('close').onclick = shut;
+  const tell = (h: string, s: string, offer = false) => { open(`<h2>${esc(h)}</h2><p>${esc(s)}</p>${offer ? '<button class="go" data-a="practice">Play from anywhere</button><button class="alt" data-a="test">Run the speed test</button>' : ''}`); };
+  const reachable = (p:Place) => {
+    if (mode === 'practice') return virtualReach(p,player.pos);
+    if (mode !== 'gps' || away || !player.fixes || now()-lastSeen>30 || player.acc>50) return false;
+    return inReach(p, player.pos, player.acc) ||
+      (p.kind==='person' && inReach(anchor(p,memorials),player.pos,player.acc));
+  };
+  const updateScore = () => {
+    const s = totals(places,seen);
+    $('tokens').textContent = s.tokens+' / '+places.length+' tokens';
+    $('points').textContent = s.knowledge+' knowledge';
+  };
+  const book = () => open(journal(places,seen,mode==='gps',reachable));
+  $('journal').onclick = book;
+  let active = -1, answers = 0;
+  const read = (i:number) => {
+    const p = places[i];
+    if (!seen[p.id] && !reachable(p)) return book();
+    active = i; answers = 0;
+    open(p.kind==='person' ? conversation(i,p,0,!!seen[p.id]) : memorial(i,p,!!seen[p.id]));
+  };
+  const nextStory = () => places.map((p,i)=>({i,p,d:dist(player.pos,p.xy)}))
+    .filter(q=>!seen[q.p.id]).sort((a,b)=>a.d-b.d)[0]?.i ?? -1;
+  const save = (i:number) => {
+    const p = places[i];
+    if (active!==i || (p.kind==='person' && !answers)) return;
+    active=-1;
+    loadProgress();
+    if (!collect(seen,p)) { updateScore(); trail(); return book(); }
+    let stored=true;
+    try { localStorage.setItem('voices-step1',JSON.stringify(seen)); } catch { stored=false; }
+    const mat = pins[i].s.material;
+    mat.map?.dispose(); mat.map=icon(i,true);
+    avatar.discover(); updateScore();
+    const next=nextStory();
+    if (next>=0 && i===stop) choose(next);
+    trail();
+    open(receipt(p,places,seen,next) + (stored?'':'<p>Storage unavailable. Progress lasts only until you leave this page.</p>'));
+  };
+  const trail = () => { $('stops').innerHTML = memorials.map((p, i) => `<button data-stop="${i}" aria-label="${esc(p.name)}${seen[p.id] ? ', found' : ''}" class="${seen[p.id] ? 'done' : ''}" aria-pressed="${i === stop}">${seen[p.id] ? '✓' : i + 1}</button>`).join(''); };
   $('stops').onclick = e => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-stop]'); if (b) { choose(+b.dataset.stop!); trail(); } };
-  let near = -1; $('found').onclick = () => { if (near >= 0) { navigator.vibrate?.(30); find(near); } };
+  let near = -1; $('found').onclick = () => { if (near >= 0) { navigator.vibrate?.(30); read(near); } };
   const results = () => {
     const s = stats.sum(), b = stats.battery, g = stats.gps, a = [...g.acc].sort((x, y) => x - y), used = b ? Math.round((b.from - b.now) * 100) : 0;
     const app = matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone;
@@ -123,6 +208,21 @@ async function start() {
   $('menu').onclick = () => showResults();
   $('page').onclick = async e => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-a]'), a = b?.dataset.a; if (!a) return;
+    const i = Number(b!.dataset.i);
+    if (a === 'journal') return book();
+    if (a === 'read' || a === 'visit') return read(i);
+    if (a === 'ask0' || a === 'ask1') {
+      if (i!==active) return;
+      answers |= 1 << Number(a.slice(-1));
+      return open(conversation(i,places[i],answers,false));
+    }
+    if (a === 'save') return save(i);
+    if (a === 'route') {
+      if (reachable(places[i])) return read(i);
+      shut(); choose(i); trail();
+      if (mode==='practice') setAuto(true);
+      return;
+    }
     if (a === 'practice' || a === 'test') { shut(); begin(a); } if (a === 'home') { location.reload(); }
     if (a === 'copy') { const t = 'VOICES phone test\n' + results().map(r => r.join(': ')).join('\n'); try { await navigator.clipboard.writeText(t); b!.textContent = 'Copied'; } catch { const x = document.createElement('textarea'); x.value = t; x.readOnly = true; b!.replaceWith(x); x.select(); } }
     if (a === 'track') { const l = document.createElement('a'); l.href = URL.createObjectURL(new Blob([JSON.stringify(stats.track)], { type: 'application/json' })); l.download = 'woodend-walk.json'; l.click(); }
@@ -131,12 +231,12 @@ async function start() {
   // ---------- modes ----------
   let testAt = 0; const peak = { calls: 0, tris: 0 }; let trailLine: XY[] = [];
   const begin = async (k: Mode) => {
-    if (watch) { navigator.geolocation.clearWatch(watch); watch = 0; } mode = k; document.body.dataset.mode = k; $('start').hidden = true; $('hud').hidden = false; awake(); setAuto(false); peak.calls = peak.tris = 0;
-    if (k === 'gps') { const D = DeviceOrientationEvent as any; try { if (D?.requestPermission) await D.requestPermission(); } catch {} addEventListener('deviceorientationabsolute' in window ? 'deviceorientationabsolute' as any : 'deviceorientation', onTurn); player.fixes = 0; gps(); player.place([-150, 22], 1.3); }
+    if (watch !== null) { navigator.geolocation.clearWatch(watch); watch = null; } mode = k; document.body.dataset.mode = k; $('start').hidden = true; $('hud').hidden = false; awake(); setAuto(false); peak.calls = peak.tris = 0;
+    if (k === 'gps') { const D = window.DeviceOrientationEvent as any; try { if (D?.requestPermission) await D.requestPermission(); } catch {} addEventListener('deviceorientationabsolute' in window ? 'deviceorientationabsolute' as any : 'deviceorientation', onTurn); player.fixes = 0; gps(); player.place([-150, 22], 1.3); }
     else { player.place(k === 'test' ? places[0].xy : [-138, 26], 1.75); player.want = null; }
-    if (k === 'test') { setCam('adventure'); trailLine = []; let f = places[0].xy; for (const p of places.slice(1)) { const to = goal(p, f); trailLine.push(...(await router.walk({ from: f, to })).geometry); f = to; } testAt = now() + 3; stats.reset(); choose(1); }
-    else { setCam('adventure'); choose(k === 'practice' ? 1 : nearest()); }
-    cur.set = false; stats.reset(); trail();
+    if (k === 'test') { setCam('adventure'); trailLine = []; let f = places[0].xy; for (const p of memorials.slice(1)) { const to = goal(p, f); trailLine.push(...(await router.walk({ from: f, to })).geometry); f = to; } testAt = now() + 3; stats.reset(); choose(1); }
+    else { setCam('adventure'); choose(k === 'practice' ? Math.max(0,nextStory()) : nearest()); }
+    cur.set = false; stats.reset(); updateScore(); trail();
   };
   $('goGps').onclick = () => begin('gps'); $('goPractice').onclick = () => begin('practice'); $('goTest').onclick = () => begin('test');
 
@@ -149,7 +249,14 @@ async function start() {
     else if (mode === 'practice' && sheet.hidden) {
       let x = stick.x + +keys.has('ArrowRight') - +keys.has('ArrowLeft'), y = stick.y + +keys.has('ArrowUp') - +keys.has('ArrowDown'); const l = Math.hypot(x, y);
       if (l > .1) { const v = Math.min(1, l) * (cam === 'adventure' ? 4 : 14); const h = (cam === 'adventure' ? player.heading + look : cam === 'map' ? spin : 0); if (cam === 'adventure') { player.heading += x * dt * 1.7; const f = y / l * v * (y < 0 ? .5 : 1); player.want = null; player.drive(Math.sin(player.heading) * f, Math.cos(player.heading) * f, dt); player.want = null; } else player.drive((x * Math.cos(h) + y * Math.sin(h)) / l * v, (-x * Math.sin(h) + y * Math.cos(h)) / l * v, dt); if (auto) setAuto(false); }
-      else if (auto && route) { const a = along(route.geometry, player.pos); if (a.left < .5) { setAuto(false); player.drive(0, 0, dt); } else { const p = pointAt(route.geometry, a.done + 3).at, d = dist(p, player.pos) || 1, v = Math.min(3.4, a.left); player.drive((p[0] - player.pos[0]) / d * v, (p[1] - player.pos[1]) / d * v, dt); } } else player.drive(0, 0, dt);
+      else if (auto && route && dt>0) {
+        // Advance along the line itself, including sharp corners and doubled-back legs.
+        const end = Math.max(0,route.lengthM-3);
+        autoDistance = Math.min(end,autoDistance + dt*7);
+        const [px,py] = pointAt(route.geometry,autoDistance).at;
+        player.drive((px-player.pos[0])/dt,(py-player.pos[1])/dt,dt);
+        if (autoDistance>=end || dist(player.pos,places[stop].xy)<3) setAuto(false);
+      } else player.drive(0,0,dt);
     } else if (mode === 'test') {
       const q = Math.max(0, now() - testAt), L = trailLine.reduce((s, p, i) => i ? s + dist(trailLine[i - 1], p) : 0, 0), k = q / 75; if (q <= 0) stats.reset();
       if (k < 1) { const p = pointAt(trailLine, k * L), n = pointAt(trailLine, k * L + 2).at; player.drive((p.at[0] - player.pos[0]) / dt, (p.at[1] - player.pos[1]) / dt, dt); player.want = bearing(p.at, n); const c: Cam = k < .55 ? 'adventure' : k < .8 ? 'map' : k < .9 ? 'trail' : 'adventure'; if (c !== cam) setCam(c); $('count').textContent = `Speed test: ${Math.ceil(75 - q)} s left`; }
@@ -163,17 +270,51 @@ async function start() {
     shade.avatar.value.set(x, 1.1, -y); shade.eye.value.copy(eye.position); shade.cut.value = cam === 'adventure' ? 1 : 0;
     const sh = cam === 'adventure' ? 70 : cam === 'map' ? 150 : 0; sun.castShadow = sh > 0; if (sh && sun.shadow.camera.right !== sh) { Object.assign(sun.shadow.camera, { left: -sh, right: sh, top: sh, bottom: -sh }); sun.shadow.camera.updateProjectionMatrix(); }
     const step = sh / 512 || 1, fx = cam === 'adventure' ? x + Math.sin(player.heading) * 38 : x, fy = cam === 'adventure' ? y + Math.cos(player.heading) * 38 : y, sx = Math.round(fx / step) * step, sz = Math.round(-fy / step) * step; sun.target.position.set(sx, 0, sz); sun.position.set(sx - 95, 105, sz + 70);
-    for (const [i, q] of pins.entries()) { const d = eye.position.distanceTo(q.s.position), z = cam === 'adventure' ? Math.min(26, Math.max(1.6, d * .11)) : d * .075 * eye.fov / 40; q.s.scale.set(z * .762, z, 1); q.ring.visible = cam !== 'trail'; const r = 1 + (i === stop && !still ? .12 * Math.sin(t * 3) : 0); q.ring.scale.setScalar(r * (cam === 'map' ? 2 : 1)); }
+    for (const [i, q] of pins.entries()) {
+      if (q.person) {
+        const range = dist(q.p.xy,player.pos);
+        q.g.visible = !!mode && mode!=='test' && cam!=='trail' && range<160;
+        q.s.visible = !!mode && mode!=='test' && (i===stop || (!seen[q.p.id] && (cam==='map' || (cam==='adventure' && range<42))));
+        q.ring.visible = q.s.visible && cam!=='trail';
+        if (q.g.visible) q.g.rotation.y = Math.atan2(x-q.p.xy[0],q.p.xy[1]-y);
+      }
+      const d = eye.position.distanceTo(q.s.position), z = cam === 'adventure' ? Math.min(26, Math.max(1.6, d * .11)) : d * .075 * eye.fov / 40; q.s.scale.set(z * .762, z, 1); if (!q.person) q.ring.visible = cam !== 'trail'; const r = 1 + (i === stop && !still ? .12 * Math.sin(t * 3) : 0); q.ring.scale.setScalar(r * (cam === 'map' ? 2 : 1)); }
     if (route) {
-      const a = along(route.geometry, player.pos), w = cam === 'adventure' ? 1.3 : cam === 'map' ? 4 : 9; if (w !== wide) drawRibbon(w); arrows.visible = cam !== 'trail' && !(mode === 'gps' && player.acc > 50); arrows.count = 0; const gap = cam === 'map' ? 14 : 5, z = cam === 'map' ? 3 : .8, slide = still ? 0 : t * 1.2 % gap;
+      const a = along(route.geometry, player.pos), w = cam === 'adventure' ? 1.3 : cam === 'map' ? 4 : 9; if (w !== wide) drawRibbon(w); arrows.visible = cam !== 'trail' && !(mode === 'gps' && (away || !player.fixes || player.acc > 50 || now()-lastSeen>30)); arrows.count = 0; const gap = cam === 'map' ? 14 : 5, z = cam === 'map' ? 3 : .8, slide = still ? 0 : t * 1.2 % gap;
       if (arrows.visible) for (let i = 0; i < 48; i++) { const d = Math.max(0, a.done - (cam === 'map' ? 100 : 0)) + i * gap; const s = Math.floor(d / gap) * gap + gap + slide; const total = a.done + a.left; if (s > total - 1) break; const p = pointAt(route.geometry, s); M.compose(V.set(p.at[0], .08, -p.at[1]), Q.setFromAxisAngle(UP, -p.dir), S.setScalar(z)); arrows.setMatrixAt(arrows.count++, M); } arrows.instanceMatrix.needsUpdate = true;
       if (t - slow > .4) {
         slow = t; let s = route.steps[route.steps.length - 1], to = a.left; for (const e of route.steps.slice(1)) { const g = along(route.geometry, e.at).done; if (g > a.done + 4) { s = e; to = g - a.done; break; } }
-        $('turn').dataset.turn = s.turn; $('how').textContent = s.turn === 'arrive' ? places[stop].name : s.text; $('far').textContent = `In ${say(to)}`; $('left').textContent = `${say(a.left)} · ${Math.max(1, Math.round(a.left / 72))} min`;
+        $('turn').dataset.turn = s.turn; $('how').textContent = s.turn === 'arrive' ? destination().name : s.text; $('far').textContent = `In ${say(to)}`; $('left').textContent = `${say(a.left)} · ${Math.max(1, Math.round(a.left / 72))} min`;
         if (mode !== 'test' && a.off > 30) { if (!offSince) offSince = t; else if (t - offSince > (mode === 'gps' ? 10 : 2)) plan(); } else offSince = 0;
-        const reachable = (p: Place) => inReach(p, player.pos, mode === 'gps' ? player.acc : 0);
-        near = mode === 'test' ? -1 : reachable(places[stop]) ? stop : places.findIndex(p => !seen[p.id] && reachable(p)); $('found').hidden = near < 0; if (near >= 0) $('foundName').textContent = places[near].name;
-        if (mode === 'gps') $('count').textContent = away ? 'Outside the Woodend test area' : now() - lastSeen > 30 ? 'Your phone has lost you. Try moving into the open.' : player.acc > 50 ? 'Your phone is finding you' : player.fixes ? `GPS within ${Math.round(player.acc)} m` : 'Your phone is finding you'; else if (mode === 'practice') $('count').textContent = 'Practice';
+        near = !mode || mode==='test' ? -1 : !seen[places[stop].id] && reachable(places[stop]) ? stop : auto ? -1 :
+          places.map((p,i)=>({p,i})).filter(({p})=>!seen[p.id] && reachable(p))
+            .sort((a,b)=>dist(a.p.xy,player.pos)-dist(b.p.xy,player.pos))[0]?.i ?? -1;
+        $('found').hidden = near < 0;
+        if (near>=0) {
+          const p = places[near];
+          $('prompt').textContent = (mode==='gps'?'Stop safely · ':'')+(p.kind==='person'?'Talk to':'Visit memorial');
+          $('foundName').textContent = p.name;
+        }
+        if (mode==='practice') {
+          $('left').textContent = say(a.left);
+          if (places.every(p=>seen[p.id])) {
+            $('far').textContent = 'Trail complete';
+            $('how').textContent = 'Read your journal';
+            $('left').textContent = '';
+          }
+          if (near===stop) {
+            $('far').textContent = places[stop].kind==='person' ? 'Talk nearby' : 'At the memorial';
+            $('how').textContent = places[stop].name;
+          }
+        }
+        const locating = mode==='gps' && (away || !player.fixes || player.acc>50 || now()-lastSeen>30);
+        if (ribbon) ribbon.visible = !locating;
+        if (locating) {
+          $('far').textContent = 'Waiting for GPS';
+          $('how').textContent = 'Stop somewhere safe.';
+          $('left').textContent = '';
+        }
+        if (mode === 'gps') $('count').textContent = away ? 'Outside the Woodend test area' : now() - lastSeen > 30 ? 'Your phone has lost you. Try moving into the open.' : player.acc > 50 ? 'Your phone is finding you' : player.fixes ? `GPS within ${Math.round(player.acc)} m` : 'Your phone is finding you'; else if (mode === 'practice') $('count').textContent = 'Virtual';
         world.update(player.pos, RADIUS[cam]);
       }
     } else if (t - slow > .4) { slow = t; world.update(player.pos, 350); }

@@ -79,3 +79,42 @@ export function general(kind: string) {
   join(g); return g;
 }
 
+
+// Low-cost, original voxels. Uniforms indicate service only, with no rank or unit insignia.
+export function storyteller(v: import('./stories.ts').Voice) {
+  const g = new T.Group(), cube = new T.BoxGeometry();
+  const block = (c:string, x:number,y:number,z:number,w:number,h:number,d:number) =>
+    put(g,cube,c,x,y,z,[w,h,d]);
+  const {outfit:o,skin,hair,shirt} = v, uniform = ['army','navy','air'].includes(o);
+  const trousers = o === 'army' ? '#48532e' : '#233449';
+  for (const side of [-1,1]) {
+    block(trousers,.125*side,.44,0,.22,.76,.27);
+    block('#322628',.125*side,.09,.04,.23,.18,.35);
+    block(shirt,.33*side,1.14,0,.15,.45,.25);
+    block(skin,.33*side,.83,0,.14,.21,.21);
+  }
+  block(shirt,0,1.08,0,.5,.65,.32);
+  block(skin,0,1.6,0,.46,.45,.43);
+  block(hair,0,1.82,-.02,.5,.15,.46);
+  block(hair,0,1.62,-.18,.49,.37,.12);
+  for (const s of [-1,1]) {
+    block('#251e23',s*.087,1.61,.22,.045,.065,.015);
+    if (o==='doctor'||o==='mum'||o==='shop') block(hair,s*.235,1.58,-.035,.065,.41,.31);
+    if (o==='doctor') block('#19505a',s*.09,1.27,.17,.03,.26,.03);
+    if (uniform) block('#ccd2bc',s*.126,1.225,.168,.13,.026,.018);
+  }
+  block('#773e39',0,1.48,.22,.095,.017,.015);
+  if (o==='doctor') block('#569195',0,1.14,.18,.19,.065,.05);
+  if (o==='butcher'||o==='shop') {
+    block(o==='shop'?'#1b5a54':'#fff4dc',0,1,.18,.39,.61,.04);
+    block('#b78557',0,.98,.21,.23,.12,.03);
+  }
+  if (uniform||o==='dad') {
+    block(o==='navy'?'#f8f4e8':shirt,0,1.905,0,.55,.16,.5);
+    block(trousers,0,1.84,.21,.51,.045,.25);
+    block('#efc45b',0,1.92,.26,.074,.056,.02);
+  }
+  if (o==='army') for(const x of [-.16,.04,.17]) block('#424c30',x,1.08+x*.4,.165,.09,.075,.02);
+  join(g);
+  return g;
+}

@@ -3,8 +3,8 @@ import * as T from 'three';
 import { dist, type XY } from './geo.ts';
 type Tile = { roads: [number, number, string, number[]][]; areas: [string, number[]][]; buildings: [number[], number, string, string, number, number[] | 0, number[]][]; trees: [number, number, number, number][] };
 const C = (h: string) => new T.Color(h);
-const WALL = { house: ['#efe6d2', '#d9cbb0', '#c98f6b', '#b9c3b4', '#e6d3a8', '#b56f52'], shop: ['#e9dcc0', '#c97f5c', '#d9b98c', '#f2ead9', '#a9604a', '#cdbfa6'], shed: ['#b9bfb8', '#a8afa6', '#c9c2ae'] }, ROOF = ['#cd4c2a', '#365878', '#5e7a5b', '#a8a79c', '#8a4034', '#6f7f8c'];
-const col = { road: C('#596479'), verge: C('#dcc49a'), path: C('#e6d2a6'), rail: C('#8d7b68'), line: C('#e9edf0'), park: C('#80b742'), pitch: C('#9bbd6b'), cemetery: C('#93a877'), water: C('#6fb6cf') };
+const WALL = { house: ['#efe6d2', '#d9cbb0', '#df9360', '#9bc9b7', '#e6d3a8', '#d06640'], shop: ['#e9dcc0', '#e47c4c', '#d9b98c', '#f2ead9', '#c04b30', '#cdbfa6'], shed: ['#b9bfb8', '#a8afa6', '#c9c2ae'] }, ROOF = ['#e95427', '#3768a0', '#379474', '#b1b8bc', '#c5412d', '#738baf'];
+const col = { road: C('#65738b'), verge: C('#e3c591'), path: C('#f2da9b'), rail: C('#8d7b68'), line: C('#e9edf0'), park: C('#71c947'), pitch: C('#96d864'), cemetery: C('#91bc78'), water: C('#3985eb') };
 export const shade = { avatar: { value: new T.Vector3() }, eye: { value: new T.Vector3() }, cut: { value: 1 } };
 
 /** Buildings and trees between the camera and the avatar are dithered away. Walls also get painted windows. */
@@ -24,7 +24,7 @@ function solid(windows: boolean) {
         diffuseColor.rgb*=mix(.79,1.08,tint);
         if(k==1.||k==2.){float w=k==1.?3.4:3.;float x=mod(u.x,w);vec2 lo=k==1.?vec2(1.1,.95):vec2(.3,.55),hi=k==1.?vec2(2.3,2.15):vec2(2.7,2.5);
           vec2 e=vec2(.11);float f=step(lo.x-e.x,x)*step(x,hi.x+e.x)*step(lo.y-e.y,u.y)*step(u.y,hi.y+e.y),g=step(lo.x,x)*step(x,hi.x)*step(lo.y,u.y)*step(u.y,hi.y);
-          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.87,.74),f);diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.035,.09,.16),vec3(.29,.49,.66),step(1.55,u.y)),g);}
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.87,.74),f);diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.035,.12,.24),vec3(.23,.57,.91),step(1.55,u.y)),g);}
         if(k>=3.){diffuseColor.rgb*=.93+.07*step(.5,fract(u.x*2.));}` : 'diffuseColor.rgb*=.72+.4*fract(dot(mod(floor(vW*2.5),17.),vec3(.21,.54,.39)));'}`);
   };
   return m;
@@ -90,7 +90,7 @@ function building(m: Mesher, [raw, h10, roof, style, seed, rect, ver]: Tile['bui
       flat(m,corners,y2,top, p=>[p[0],p[1],4]);
     }
   } else flat(m, ring, roof === 'parapet' ? h - .7 : h, roof === 'parapet' ? C('#8e9691') : top, p => [p[0], p[1], 4]);
-  const awn = C(pick(['#a5382f', '#5e7a5b', '#8b949a', '#b98b5a'], 7)), post = C('#f3ead6');
+  const awn = C(pick(['#d7372d', '#379474', '#8b949a', '#b98b5a'], 7)), post = C('#f3ead6');
   for (const i of ver) {
     const a = ring[i], b = ring[(i + 1) % ring.length], L = dist(a, b), nx = (b[1] - a[1]) / L, ny = -(b[0] - a[0]) / L, D = 2.8, o = (p: XY, d: number): XY => [p[0] + nx * d, p[1] + ny * d];
     m.quad(v(o(a, D), 2.8), v(o(b, D), 2.8), v(b, 3.5), v(a, 3.5), awn, [[0, 0, 4], [L, 0, 4], [L, 1, 4], [0, 1, 4]]); m.quad(v(o(a, D), 2.5), v(o(b, D), 2.5), v(o(b, D), 2.8), v(o(a, D), 2.8), post);
@@ -103,13 +103,13 @@ function treeGeometry(kind: number, detail: number) {
   };
   const block = new T.BoxGeometry(1, 1, 1);
   const y = kind ? 5 : 3.1;
-  add(block, kind ? '#bea37d' : '#75442a', 0, y/2, 0, .55, y);
-  add(block, kind ? '#286647' : '#4d8428', 0, y, 0, 3.6, 2.25);
-  add(block, kind ? '#58953f' : '#8dbf30', -.4, y+1.6, .3, 2.65, 1.35);
+  add(block, kind ? '#bea37d' : '#925230', 0, y/2, 0, .55, y);
+  add(block, kind ? '#358345' : '#5b8b32', 0, y, 0, 3.6, 2.25);
+  add(block, kind ? '#68b642' : '#98d93c', -.4, y+1.6, .3, 2.65, 1.35);
   if (detail) {
-    add(block, '#719f25', 1.55, y+.6, -.6, 1.75, 1.55);
-    add(block, '#a9c938', -.5, y+2.55, 0, 1.55, .65);
-    add(block, '#396d31', -1.45, y-.55, .95, 1.4, 1.55);
+    add(block, '#76bd2f', 1.55, y+.6, -.6, 1.75, 1.55);
+    add(block, '#bae946', -.5, y+2.55, 0, 1.55, .65);
+    add(block, '#4a6f28', -1.45, y-.55, .95, 1.4, 1.55);
   }
   return m.geometry(false);
 }

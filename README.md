@@ -15,6 +15,8 @@ Location is only used while the page is open and is never stored or sent. Progre
 - `map/`: the base map, cut into 0.2 degree squares
 - `lib/`: MapLibre GL JS and fonts
 
+`voices/` is a separate 3D trial of the next version, with its own README. `docs/voices/` holds its design documents.
+
 ## Updating the data
 
 1. Put the researched `sites.json` and `questions.json` in `research/` and run `python3 tools/sync_sites.py` from the top folder. It leaves out places with no coordinates and any not marked safe for children.

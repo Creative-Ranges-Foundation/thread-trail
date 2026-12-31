@@ -3,8 +3,8 @@ import * as T from 'three';
 import { dist, type XY } from './geo.ts';
 type Tile = { roads: [number, number, string, number[]][]; areas: [string, number[]][]; buildings: [number[], number, string, string, number, number[] | 0, number[]][]; trees: [number, number, number, number][] };
 const C = (h: string) => new T.Color(h);
-const WALL = { house: ['#efe6d2', '#d9cbb0', '#c98f6b', '#b9c3b4', '#e6d3a8', '#b56f52'], shop: ['#e9dcc0', '#c97f5c', '#d9b98c', '#f2ead9', '#a9604a', '#cdbfa6'], shed: ['#b9bfb8', '#a8afa6', '#c9c2ae'] }, ROOF = ['#9c4a3c', '#7c8580', '#5e7a5b', '#a8a79c', '#8a4034', '#6f7f8c'];
-const col = { road: C('#7f8b95'), verge: C('#dcc49a'), path: C('#e6d2a6'), rail: C('#8d7b68'), line: C('#e9edf0'), park: C('#86a95f'), pitch: C('#9bbd6b'), cemetery: C('#93a877'), water: C('#6fb6cf') };
+const WALL = { house: ['#efe6d2', '#d9cbb0', '#c98f6b', '#b9c3b4', '#e6d3a8', '#b56f52'], shop: ['#e9dcc0', '#c97f5c', '#d9b98c', '#f2ead9', '#a9604a', '#cdbfa6'], shed: ['#b9bfb8', '#a8afa6', '#c9c2ae'] }, ROOF = ['#cd4c2a', '#365878', '#5e7a5b', '#a8a79c', '#8a4034', '#6f7f8c'];
+const col = { road: C('#596479'), verge: C('#dcc49a'), path: C('#e6d2a6'), rail: C('#8d7b68'), line: C('#e9edf0'), park: C('#80b742'), pitch: C('#9bbd6b'), cemetery: C('#93a877'), water: C('#6fb6cf') };
 export const shade = { avatar: { value: new T.Vector3() }, eye: { value: new T.Vector3() }, cut: { value: 1 } };
 
 /** Buildings and trees between the camera and the avatar are dithered away. Walls also get painted windows. */
@@ -19,14 +19,31 @@ function solid(windows: boolean) {
         if(uCut>0.){vec3 a=uAv-uEye;float t=clamp(dot(vW-uEye,a)/dot(a,a),0.,1.);float d=distance(vW,uEye+a*t);
           if(t<.97&&d<2.2){vec2 q=floor(mod(gl_FragCoord.xy,2.));if(q.x+q.y>.5||d<1.)discard;}}
         ${windows ? `float k=floor(vFace.z+.5);vec2 u=vFace.xy;
+        vec3 cell=floor(vW*2.5);
+        float tint=fract(dot(mod(cell,17.),vec3(.37,.63,.27)));
+        diffuseColor.rgb*=mix(.79,1.08,tint);
         if(k==1.||k==2.){float w=k==1.?3.4:3.;float x=mod(u.x,w);vec2 lo=k==1.?vec2(1.1,.95):vec2(.3,.55),hi=k==1.?vec2(2.3,2.15):vec2(2.7,2.5);
           vec2 e=vec2(.11);float f=step(lo.x-e.x,x)*step(x,hi.x+e.x)*step(lo.y-e.y,u.y)*step(u.y,hi.y+e.y),g=step(lo.x,x)*step(x,hi.x)*step(lo.y,u.y)*step(u.y,hi.y);
-          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.87,.74),f);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.17,.24)+.12*smoothstep(lo.y,hi.y,u.y),g);}
-        if(k>=3.){diffuseColor.rgb*=.93+.07*step(.5,fract(u.x*2.));}` : ''}`);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.87,.74),f);diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.035,.09,.16),vec3(.29,.49,.66),step(1.55,u.y)),g);}
+        if(k>=3.){diffuseColor.rgb*=.93+.07*step(.5,fract(u.x*2.));}` : 'diffuseColor.rgb*=.72+.4*fract(dot(mod(floor(vW*2.5),17.),vec3(.21,.54,.39)));'}`);
   };
   return m;
 }
 const buildingMat = solid(true), treeMat = solid(false), groundMat = new T.MeshLambertMaterial({ vertexColors: true, depthTest: false, depthWrite: false });
+
+// Fade metre-scale pixel variation at distance to avoid shimmer on the map.
+export function pave(material: T.MeshLambertMaterial) {
+  material.onBeforeCompile = s => {
+    s.vertexShader = 'varying vec2 field;\n' + s.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\nfield=(modelMatrix*vec4(position,1.)).xz;');
+    s.fragmentShader = 'varying vec2 field;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      vec2 tile = mod(floor(field*1.8), 113.);
+      float n = fract(dot(tile,vec2(.248,.724)) + .018*tile.x*tile.y);
+      diffuseColor.rgb *= 1. + (n-.5)*.21*(1.-smoothstep(35.,85.,length(vViewPosition)));
+    `);
+  };
+}
+pave(groundMat);
 
 class Mesher {
   p: number[] = []; c: number[] = []; f: number[] = [];
@@ -58,10 +75,20 @@ function building(m: Mesher, [raw, h10, roof, style, seed, rect, ver]: Tile['bui
     let q = pts(rect); if (dist(q[0], q[1]) < dist(q[1], q[2])) q = [q[1], q[2], q[3], q[0]];
     const cx = (q[0][0] + q[2][0]) / 2, cy = (q[0][1] + q[2][1]) / 2, W = dist(q[1], q[2]), L = dist(q[0], q[1]), over = 1 + .7 / W, ov2 = 1 + .7 / L;
     const ux = (q[1][0] - q[0][0]) / L, uy = (q[1][1] - q[0][1]) / L, vx = (q[2][0] - q[1][0]) / W, vy = (q[2][1] - q[1][1]) / W;
-    const at = (a: number, b: number): XY => [cx + ux * a + vx * b, cy + uy * a + vy * b], a = L / 2 * ov2, b = W / 2 * over, ridge = eave + Math.min(W * .32, 3.2), in_ = roof === 'hip' ? Math.min(W * .5, L * .46) : 0, r = a - in_;
-    const c = [at(-a, -b), at(a, -b), at(a, b), at(-a, b)].map(p => v(p, eave)), r1 = v(at(-r, 0), ridge), r2 = v(at(r, 0), ridge), fc = (l: number) => [[0, 0, 4], [l, 0, 4], [l, 1, 4], [0, 1, 4]];
-    m.quad(c[0], c[1], r2, r1, top, fc(L)); m.quad(c[2], c[3], r1, r2, top, fc(L));
-    const end = roof === 'hip' ? top : wall; m.tri(c[1], c[2], r2, end); m.tri(c[3], c[0], r1, end);
+    const at = (a: number, b: number): XY => [cx + ux * a + vx * b, cy + uy * a + vy * b], a = L / 2 * ov2, b = W / 2 * over, ridge = eave + Math.min(W * .32, 3.2), in_ = roof === 'hip' ? Math.min(W * .5, L * .46) : 0;
+    // Stacked courses follow the original roof axes and hip setback.
+    const levels = Math.ceil((ridge-eave)/.65);
+    const fascia = top.clone().multiplyScalar(.68);
+    for (let j=0; j<levels; j++) {
+      const t = j/levels, x = a-in_*t, z = b*(1-t);
+      const y = eave+(ridge-eave)*t, y2 = y+(ridge-eave)/levels;
+      const corners = [at(-x,-z), at(x,-z), at(x,z), at(-x,z)];
+      corners.forEach((q,i) => {
+        const next = corners[(i+1)%4];
+        m.quad(v(q,y),v(next,y),v(next,y2),v(q,y2),i%2 && !in_ ? wall : fascia);
+      });
+      flat(m,corners,y2,top, p=>[p[0],p[1],4]);
+    }
   } else flat(m, ring, roof === 'parapet' ? h - .7 : h, roof === 'parapet' ? C('#8e9691') : top, p => [p[0], p[1], 4]);
   const awn = C(pick(['#a5382f', '#5e7a5b', '#8b949a', '#b98b5a'], 7)), post = C('#f3ead6');
   for (const i of ver) {
@@ -74,9 +101,16 @@ function treeGeometry(kind: number, detail: number) {
   const m = new Mesher(), add = (g: T.BufferGeometry, k: string, x: number, y: number, z: number, sx = 1, sy = 1) => {
     const n = (g.index ? g.toNonIndexed() : g).getAttribute('position'), c = C(k); for (let i = 0; i < n.count; i += 3) { const q = [0, 1, 2].map(j => [n.getX(i + j) * sx + x, n.getY(i + j) * sy + y, n.getZ(i + j) * sx + z]); const s = c.clone().multiplyScalar(.9 + .13 * ((i * 7) % 5) / 4); m.tri(q[0], q[1], q[2], s); }
   };
-  const blob = new T.IcosahedronGeometry(1, detail);
-  if (kind === 0) { add(new T.CylinderGeometry(.16, .24, 2.6, 5, 1, true), '#6d5340', 0, 1.3, 0); add(blob, '#6f9a49', 0, 4.1, 0, 2.2, 2); add(blob, '#86ad55', .9, 4.9, .5, 1.4, 1.3); }
-  else { add(new T.CylinderGeometry(.13, .22, 5, 5, 1, true), '#cbbda3', 0, 2.5, 0); add(blob, '#5e7f5b', .3, 5.6, 0, 1.7, 1.1); add(blob, '#6f9068', -.8, 6.7, .4, 1.4, 1); }
+  const block = new T.BoxGeometry(1, 1, 1);
+  const y = kind ? 5 : 3.1;
+  add(block, kind ? '#bea37d' : '#75442a', 0, y/2, 0, .55, y);
+  add(block, kind ? '#286647' : '#4d8428', 0, y, 0, 3.6, 2.25);
+  add(block, kind ? '#58953f' : '#8dbf30', -.4, y+1.6, .3, 2.65, 1.35);
+  if (detail) {
+    add(block, '#719f25', 1.55, y+.6, -.6, 1.75, 1.55);
+    add(block, '#a9c938', -.5, y+2.55, 0, 1.55, .65);
+    add(block, '#396d31', -1.45, y-.55, .95, 1.4, 1.55);
+  }
   return m.geometry(false);
 }
 const TREES = [0, 1].map(k => [treeGeometry(k, 1), treeGeometry(k, 0)]);
@@ -124,9 +158,10 @@ export class World {
     TREES.forEach((_, k) => {
       const list = d.trees.filter(t => t[2] === k); if (!list.length) return;
       const m = new T.InstancedMesh(TREES[k][1], treeMat, list.length); m.castShadow = true; m.userData.kind = k;
-      list.forEach(([x, y, , s], i) => { const z = s / 100; m.setMatrixAt(i, M.compose(new T.Vector3(x / 100, 0, -y / 100), q.setFromAxisAngle(up, x + y), new T.Vector3(z, z, z))); });
+      list.forEach(([x, y, , s], i) => { const z = s / 100; m.setMatrixAt(i, M.compose(new T.Vector3(x / 100, 0, -y / 100), q.setFromAxisAngle(up, (x + y) % 4 * Math.PI / 2), new T.Vector3(z, z, z))); });
       m.computeBoundingSphere(); out.add(m);
     });
     return out;
   }
 }
+

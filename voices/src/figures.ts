@@ -12,7 +12,7 @@ function join(g: T.Object3D) {
   for (const m of all) { m.updateMatrix(); const q = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(m.matrix), c = (m.material as T.MeshToonMaterial).color; p.push(...q.getAttribute('position').array); n.push(...q.getAttribute('normal').array); for (let i = 0; i < q.getAttribute('position').count; i++) k.push(c.r, c.g, c.b); g.remove(m); }
   const o = new T.BufferGeometry(); o.setAttribute('position', new T.Float32BufferAttribute(p, 3)); o.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); o.setAttribute('color', new T.Float32BufferAttribute(k, 3)); const m = new T.Mesh(o, joined); m.castShadow = true; g.add(m);
 }
-const ball = new T.SphereGeometry(1, 10, 7), pill = (r: number, h: number) => new T.CapsuleGeometry(r, h, 3, 9);
+const ball = new T.BoxGeometry(2, 2, 2), pill = (r: number, h: number) => new T.BoxGeometry(2*r, h+2*r, 2*r);
 
 export class Avatar {
   root = new T.Group(); private body = new T.Group(); private legs: T.Group[] = []; private knees: T.Group[] = []; private arms: T.Group[] = []; private head = new T.Group(); private tail?: T.Group; private phase = 0; private found = 0;
@@ -20,18 +20,26 @@ export class Avatar {
     const a = who === 'a', skin = a ? '#f0bf98' : '#c98d62', hair = a ? '#5a3524' : '#2d211d', trousers = a ? '#8b7a57' : '#b79a66';
     this.root.add(this.body);
     for (const s of [-1, 1]) {
-      const hip = new T.Group(), knee = new T.Group(); hip.position.set(s * .1, .8, 0); put(hip, pill(.085, .26), trousers, 0, -.19, 0); knee.position.y = -.38; put(knee, pill(.07, .24), a ? trousers : skin, 0, -.16, 0); put(knee, ball, '#f4efe3', 0, -.37, .045, [.075, .05, .13]); put(knee, ball, '#c8232c', 0, -.345, .03, [.07, .045, .09]); hip.add(knee); this.body.add(hip); this.legs.push(hip); this.knees.push(knee);
-      const arm = new T.Group(); arm.position.set(s * .235, 1.22, 0); arm.rotation.z = s * .14; put(arm, pill(.066, .2), '#c8232c', 0, -.14, 0); put(arm, ball, '#f8eed8', 0, -.29, 0, [.075, .035, .075]); put(arm, pill(.05, .12), skin, 0, -.39, .02); put(arm, ball, '#0f1c2b', 0, -.49, .03, [.055, .06, .06]); this.body.add(arm); this.arms.push(arm);
+      const hip = new T.Group(), knee = new T.Group(); hip.position.set(s * .105, .8, 0); put(hip, pill(.085, .26), trousers, 0, -.19, 0); knee.position.y = -.38; put(knee, pill(.085, .24), a ? trousers : skin, 0, -.16, 0); put(knee, ball, '#f4efe3', 0, -.37, .045, [.075, .05, .13]); put(knee, ball, '#e43828', 0, -.345, .03, [.07, .045, .09]); hip.add(knee); this.body.add(hip); this.legs.push(hip); this.knees.push(knee);
+      const arm = new T.Group(); arm.position.set(s * .27, 1.22, 0); arm.rotation.z = s * .14; put(arm, pill(.084, .2), '#e43828', 0, -.14, 0); put(arm, ball, '#f8eed8', 0, -.29, 0, [.075, .035, .075]); put(arm, pill(.05, .12), skin, 0, -.39, .02); put(arm, ball, '#0f1c2b', 0, -.49, .03, [.055, .06, .06]); this.body.add(arm); this.arms.push(arm);
     }
-    put(this.body, pill(.19, .3), '#c8232c', 0, 1.05, 0, [1, 1, .78]); put(this.body, ball, '#a81d25', 0, 1.32, -.06, [.19, .1, .15]);
+    put(this.body, pill(.205, .3), '#e43828', 0, 1.05, 0, [1, 1, .78]); put(this.body, ball, '#a81d25', 0, 1.32, -.06, [.19, .1, .15]);
     // Backpack, worn on the back (the figure faces +z)
-    const box = new T.BoxGeometry(1, 1, 1, 2, 2, 2); put(this.body, box, '#5c6239', 0, 1.09, -.24, [.34, .42, .2]); put(this.body, box, '#4c5232', 0, 1, -.36, [.25, .19, .07]); put(this.body, pill(.04, .22), '#6f7547', 0, 1.33, -.23).rotation.z = Math.PI / 2;
-    put(this.body, box, '#0f1c2b', 0, 1.18, -.345, [.2, .075, .02]); for (let i = 0; i < 4; i++) put(this.body, ball, '#e0323a', .075 + Math.cos(i * 1.57) * .026, 1.02 + Math.sin(i * 1.57) * .026, -.4, [.027, .027, .01]); put(this.body, ball, '#191513', .075, 1.02, -.408, [.014, .014, .01]);
-    const h = this.head; h.position.y = 1.42; this.body.add(h); put(h, ball, skin, 0, .14, 0, [.165, .185, .17]); put(h, ball, hair, 0, .17, -.035, [.182, .185, .172]);
+    const box = new T.BoxGeometry(1, 1, 1, 2, 2, 2); put(this.body, box, '#638234', 0, 1.09, -.24, [.34, .42, .2]); put(this.body, box, '#374c25', 0, 1, -.36, [.25, .19, .07]); put(this.body, pill(.04, .22), '#6f7547', 0, 1.33, -.23).rotation.z = Math.PI / 2;
+    put(this.body, box, '#0f1c2b', 0, 1.18, -.345, [.2, .075, .02]); for (let i = 0; i < 4; i++) put(this.body, ball, '#e0323a', Math.cos(i * 1.57) * .038, 1.02 + Math.sin(i * 1.57) * .038, -.4, [.035, .035, .01]); put(this.body, ball, '#191513', 0, 1.02, -.408, [.014, .014, .01]);
+    for (const side of [-1, 1]) {
+      put(this.body, box, '#425132', side*.152, 1.13, .17, [.063,.47,.045]);
+      put(this.body, box, '#ffbd4a', side*.152, 1.02, .2, [.068,.065,.02]);
+    }
+    put(this.body, box, '#81252a', 0, .82, 0, [.425,.09,.33]);
+    const h = this.head; h.position.y = 1.43; h.scale.setScalar(1.32); this.body.add(h); put(h, ball, skin, 0, .14, 0, [.165, .185, .17]); put(h, ball, hair, 0, .17, -.035, [.182, .185, .172]);
     for (const s of [-1, 1]) { put(h, ball, '#ffffff', s * .066, .14, .15, [.03, .042, .02]); put(h, ball, '#5b3418', s * .064, .137, .163, [.02, .032, .014]); put(h, ball, skin, s * .163, .13, 0, [.025, .04, .03]); }
-    put(h, new T.SphereGeometry(1, 16, 8, 0, 6.2832, 0, 1.6), '#f4efe3', 0, .21, -.01, [.192, .165, .195]); put(h, ball, '#c8232c', 0, .225, .2, [.13, .016, .13]); put(h, ball, '#c8232c', 0, .375, -.01, [.022, .014, .022]);
-    if (a) { const t = this.tail = new T.Group(); t.position.set(0, .2, -.19); put(t, ball, '#c8232c', 0, 0, 0, [.04, .04, .04]); put(t, pill(.06, .24), hair, 0, -.15, -.05).rotation.x = .3; h.add(t); }
-    else for (let i = -2; i < 3; i++) put(h, new T.ConeGeometry(.045, .13, 5), hair, i * .055, .07, -.17).rotation.x = -2.5;
+    put(h, ball, '#f4efe3', 0, .29, -.01, [.2, .08, .2]); put(h, ball, '#e43828', 0, .225, .2, [.13, .016, .13]); put(h, ball, '#e43828', 0, .375, -.01, [.022, .014, .022]);
+    put(h, box, '#db3322', 0, .3, .192, [.078,.08,.018]);
+    put(h, box, '#61342b', 0, .053, .173, [.078,.014,.012]);
+    for (const side of [-1,1]) put(h, box, '#fffbee', side*.064, .154, .18, [.017,.017,.008]);
+    if (a) { const t = this.tail = new T.Group(); t.position.set(0, .2, -.22); put(t, ball, '#e43828', 0, 0, 0, [.04, .04, .04]); put(t, pill(.068, .25), hair, 0, -.15, -.05).rotation.x = .3; h.add(t); }
+    else for (let i = -2; i < 3; i++) put(h, new T.BoxGeometry(.06, .1, .045), hair, i * .055, .07, -.17).rotation.x = 0;
     join(this.root);
   }
   discover() { this.found = 1.8; }
@@ -66,7 +74,8 @@ export function clockTower() {
 /** General shapes for places without a checked model. */
 export function general(kind: string) {
   const g = new T.Group(), s = '#cfc6b4';
-  if (kind === 'stone') { put(g, new T.DodecahedronGeometry(1, 0), '#a89f8c', 0, .7, 0, [1.2, .9, .7]); put(g, new T.BoxGeometry(.9, .5, .06), '#4a3d2c', 0, .8, .66).rotation.x = -.25; }
+  if (kind === 'stone') { put(g, new T.BoxGeometry(2, 1.65, 2), '#a89f8c', 0, .7, 0, [1.2, .9, .7]); put(g, new T.BoxGeometry(.9, .5, .06), '#4a3d2c', 0, .8, .66).rotation.x = -.25; }
   else { put(g, new T.BoxGeometry(2.6, .3, 2.6), s, 0, .15, 0); put(g, new T.BoxGeometry(1.7, .9, 1.7), s, 0, .75, 0); put(g, new T.CylinderGeometry(.42, .72, 3.2, 4), s, 0, 2.8, 0).rotation.y = Math.PI / 4; put(g, new T.ConeGeometry(.42, .5, 4), s, 0, 4.65, 0).rotation.y = Math.PI / 4; }
   join(g); return g;
 }
+

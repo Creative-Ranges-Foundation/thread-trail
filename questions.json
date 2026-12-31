@@ -1,0 +1,431 @@
+{
+"pyalong-honour-rolls": [
+{
+"q": "Find the Shire of Pyalong roll for 1939 to 1945. How many people named Rainey are listed?",
+"a": [
+"5",
+"five"
+]
+},
+{
+"q": "On the same roll, a star marks people who died on service. How many names have a star?",
+"a": [
+"2",
+"two"
+]
+}
+],
+"castlemaine-rsl-memorial-hall": [
+{
+"q": "Find the Barker’s Creek School roll. One person has the letters V.C. beside their name, for the Victoria Cross. What is their surname?",
+"a": [
+"Peeler",
+"W Peeler",
+"Walter Peeler"
+]
+}
+],
+"harcourt-honour-rolls": [
+{
+"q": "Find the Harcourt State School roll. What are the three words of its motto?",
+"a": [
+"Duty Nobly Done"
+]
+},
+{
+"q": "On the same roll, how many people named Fleming are listed?",
+"a": [
+"4",
+"four"
+]
+}
+],
+"maldon-honour-rolls": [
+{
+"q": "Find the Nuggetty School roll. How many people named Pollard are listed?",
+"a": [
+"3",
+"three"
+]
+}
+],
+"newstead-honour-rolls": [
+{
+"q": "Find the Strangways Methodist Church roll. How many people named McEvoy are listed?",
+"a": [
+"4",
+"four"
+]
+}
+],
+"daylesford-rsl-honour-rolls": [
+{
+"q": "Find the Sailors Falls roll. How many people named Culph are listed?",
+"a": [
+"5",
+"five"
+]
+}
+],
+"creswick-rsl": [
+{
+"q": "Find the plaque on the rock outside the hall. How many names are listed for Vietnam?",
+"a": [
+"8",
+"eight"
+]
+}
+],
+"clunes-honour-rolls": [
+{
+"q": "Find the Glendaruel school roll. How many people named Whitehand are listed?",
+"a": [
+"4",
+"four"
+]
+}
+],
+"trentham-honour-rolls": [
+{
+"q": "Find the Garlick’s Lead school roll. Two women have A.W.A.S. beside their names, for the Australian Women’s Army Service. Type one of their surnames.",
+"a": [
+"Richardson",
+"Stanyer",
+"K Richardson",
+"H Stanyer",
+"Richardson K",
+"Stanyer H",
+"Richardson and Stanyer",
+"Stanyer and Richardson"
+]
+}
+],
+"broadford-presbyterian-roll": [
+{
+"q": "Find the roll for 1939 to 1945. How many people named Fleming are listed?",
+"a": [
+"2",
+"two"
+]
+}
+],
+"broadford-st-matthews-roll": [
+{
+"q": "Find the roll for 1914 to 1919. How many people named Ross are listed?",
+"a": [
+"3",
+"three"
+]
+}
+],
+"tooborac-honour-rolls": [
+{
+"q": "Find the board put up by the women of Tooborac. Which nurse does it remember?",
+"a": [
+"Annie Prince",
+"Prince",
+"Nurse Prince",
+"Nurse Annie Prince",
+"Staff Nurse Annie Prince",
+"Staff Nurse Prince"
+]
+}
+],
+"kyneton-rsl": [
+{
+"q": "Find the honour roll with a small metal plate that says it was presented by Miss Lennon. Which hotel was Miss Lennon from?",
+"a": [
+"Club",
+"Club Hotel",
+"The Club Hotel",
+"The Club"
+]
+}
+],
+"kyneton-st-pauls": [
+{
+"q": "Find the marble Great War roll. Two women are listed as Sister, which means a nurse. Type one of their surnames.",
+"a": [
+"Bishop",
+"Wedgwood",
+"G P Bishop",
+"M Wedgwood",
+"Sister Bishop",
+"Sister Wedgwood",
+"Sister G P Bishop",
+"Sister M Wedgwood",
+"Bishop and Wedgwood",
+"Wedgwood and Bishop"
+]
+}
+],
+"kyneton-uniting-church": [
+{
+"q": "Find the roll that starts with a nurse, called Sister. What is that nurse’s surname?",
+"a": [
+"McCreery",
+"Mc Creery",
+"B E McCreery",
+"McCreery B E",
+"Sister McCreery"
+]
+}
+],
+"woodend-st-marys": [
+{
+"q": "The names are painted on the pulpit, where the minister speaks. On the panel headed 1914, how many people named Froomes are listed?",
+"a": [
+"3",
+"three"
+]
+}
+],
+"woodend-honour-rolls": [
+{
+"q": "Find the Upper Campaspe School roll. What is the school’s number?",
+"a": [
+"1333",
+"No 1333",
+"Number 1333"
+]
+}
+],
+"woodend-st-andrews-roll": [
+{
+"q": "Look at the list headed Newham. How many people named Harley are there?",
+"a": [
+"2",
+"two"
+]
+}
+],
+"gisborne-st-pauls": [
+{
+"q": "On the wooden Roll of Honour, how many people named Lock are listed?",
+"a": [
+"4",
+"four"
+]
+}
+],
+"lancefield-hall-rolls": [
+{
+"q": "Find the Rochford State School roll. How many people named Hemphill are listed?",
+"a": [
+"3",
+"three"
+]
+},
+{
+"q": "On the same roll, how many names are on the scroll in the middle?",
+"a": [
+"5",
+"five"
+]
+}
+],
+"lancefield-uniting-church": [
+{
+"q": "Find the Lancefield District World War II roll. How many names are listed under Womens’ Services?",
+"a": [
+"9",
+"nine"
+]
+}
+],
+"castlemaine-ana-montage": [
+{
+"q": "Look at the writing at the bottom. Which general unveiled these portraits?",
+"a": [
+"Birdwood",
+"William Birdwood",
+"Sir William Birdwood",
+"General Birdwood",
+"General Sir William Birdwood"
+]
+}
+],
+"castlemaine-christ-church": [
+{
+"q": "Read the names in the stained glass window. One person’s first name is shortened to Val. What is their surname?",
+"a": [
+"Ireland",
+"Val Ireland"
+]
+}
+],
+"guildford-honour-rolls": [
+{
+"q": "Find the Tarilta School roll. A torch is fixed to the right side. What is fixed to the left side?",
+"a": [
+"sword",
+"a sword",
+"sword and wreath",
+"a sword and wreath",
+"a sword and a wreath"
+]
+}
+],
+"muckleford-honour-rolls": [
+{
+"q": "Find the South Muckleford State School roll. How many people named Conroy are listed?",
+"a": [
+"4",
+"four"
+]
+}
+],
+"newstead-canrobert-rolls": [
+{
+"q": "Find the framed Newstead Roll of Honor. The word Victory is at the bottom of the left pillar. What word is at the bottom of the right pillar?",
+"a": [
+"Freedom"
+]
+}
+],
+"newstead-butter-factory-roll": [
+{
+"q": "How many names on the stone have a cross beside them?",
+"a": [
+"8",
+"eight"
+]
+}
+],
+"maldon-rsl-rolls": [
+{
+"q": "Find the Maldon Presbyterian Church roll. What is the very last surname on the list?",
+"a": [
+"Bryan",
+"R Bryan",
+"Bryan R"
+]
+}
+],
+"maldon-holy-trinity": [
+{
+"q": "Find the plaque with a blue border for Rupert Green. How many years old was Rupert?",
+"a": [
+"19",
+"nineteen",
+"19 years",
+"19 years 5 months",
+"19 years, 5 months"
+]
+}
+],
+"barfold-honour-roll": [
+{
+"q": "How many people named Clinton are on the Great European War roll?",
+"a": [
+"5",
+"five"
+]
+}
+],
+"creswick-town-hall-rolls": [
+{
+"q": "Find the Allendale Fire Brigade roll. How many names are on the shield in the middle?",
+"a": [
+"5",
+"five"
+]
+}
+],
+"creswick-st-johns-window": [
+{
+"q": "The window remembers a sailor. What was the name of the ship?",
+"a": [
+"Sydney",
+"HMAS Sydney",
+"H M A S Sydney",
+"The Sydney"
+]
+}
+],
+"smeaton-honour-rolls": [
+{
+"q": "Find the Kangaroo Hills School roll. What is the school’s number?",
+"a": [
+"881",
+"No 881",
+"Number 881"
+]
+}
+],
+"clunes-town-hall": [
+{
+"q": "Find the big rising sun painted on the wall. What is painted in the middle of the sun?",
+"a": [
+"crown",
+"a crown",
+"the crown",
+"king's crown",
+"a royal crown",
+"royal crown"
+]
+}
+],
+"clunes-museum-panel": [
+{
+"q": "In the lower frame of portraits, one person has the title Sister, which means a nurse. What is their surname?",
+"a": [
+"Robinson",
+"Sister Robinson"
+]
+}
+],
+"leonards-hill-roll": [
+{
+"q": "How many people named Pyke are listed?",
+"a": [
+"4",
+"four"
+]
+},
+{
+"q": "What is the school’s number, written near the top?",
+"a": [
+"931",
+"No 931",
+"SS 931",
+"SS No 931"
+]
+}
+],
+"yandoit-school-roll": [
+{
+"q": "Find the Yandoit and Yandoit Hills roll for 1939 to 1945. How many people named Gervasoni are listed?",
+"a": [
+"4",
+"four"
+]
+}
+],
+"dean-honour-rolls": [
+{
+"q": "Find the roll for the men of Dean and District. How many people named Clark are listed?",
+"a": [
+"4",
+"four"
+]
+}
+],
+"mia-mia-honour-rolls": [
+{
+"q": "One person is listed for Vietnam. What is their surname?",
+"a": [
+"Oost",
+"Anthony Oost",
+"Oost Anthony"
+]
+},
+{
+"q": "Look at the names for 1939 to 1945. How many people named Anderson are listed?",
+"a": [
+"6",
+"six"
+]
+}
+]
+}

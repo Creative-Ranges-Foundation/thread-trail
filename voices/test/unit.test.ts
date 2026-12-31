@@ -4,7 +4,9 @@ import test from 'node:test';
 import { dist, projector, type XY } from '../src/geo.ts';
 import { Player } from '../src/player.ts';
 import { goal, inReach, type Place } from '../src/places.ts';
-import { along, LocalGraph } from '../src/route.ts';
+import { along, LocalGraph, pointAt } from '../src/route.ts';
+import { anchor, archives, collect, people, totals, virtualReach, voices, type Ledger } from '../src/stories.ts';
+import { conversation, journal, memorial, receipt } from '../src/journal.ts';
 const read = (f: string) => JSON.parse(readFileSync(new URL(`../world/${f}`, import.meta.url), 'utf8'));
 const m = read('manifest.json'), graph = new LocalGraph(read('walk.json'), m.crossings), places: Place[] = m.places;
 
@@ -47,4 +49,54 @@ test('GPS noise: walks straight, then stands still', () => {
 test('impossible jumps are ignored', () => {
   const p = new Player(); walk(p, () => [0, 0], 10, 0);
   assert.equal(p.fix({ at: [400, 0], acc: 10, t: 12 }), false);
+});
+
+
+
+test('existing memorials count and stories earn once across modes and reloads', () => {
+  const stops=[...places,...people];
+  const saved:Ledger={[places[0].id]:'2026-12-31',unknown:'old'};
+  assert.equal(collect(saved,places[0]),false);
+  assert.deepEqual(totals(stops,saved),{tokens:1,knowledge:50,memorials:1});
+  assert.equal(collect(saved,people[0]),true);
+  const loaded=JSON.parse(JSON.stringify(saved));
+  assert.equal(collect(loaded,people[0]),false);
+  assert.deepEqual(totals(stops,loaded),{tokens:2,knowledge:60,memorials:1});
+  for (const p of stops) collect(loaded,p);
+  assert.deepEqual(totals(stops,loaded),{tokens:11,knowledge:230,memorials:3});
+  assert.match(receipt(places[0],stops,loaded,-1),/Woodend complete/);
+});
+
+test('virtual auto-walk can reach every story from every other stop',async()=>{
+  const stops=[...places,...people];
+  for(const from of [[-138,26] as XY,...stops.map(p=>p.xy)]) for(const p of stops) {
+    if(virtualReach(p,from)) continue;
+    const r=await graph.walk({from,to:goal(p,from)});
+    assert.ok(!r.warnings.includes('ends_short_of_destination'),p.id);
+    assert.ok(virtualReach(p,pointAt(r.geometry,Math.max(0,r.lengthM-3)).at),p.id);
+  }
+});
+
+test('all characters have a memorial meeting area, two questions and fiction labels',()=>{
+  for(const [i,p] of people.entries()) {
+    assert.equal(voices[i].questions.length,2);
+    assert.ok(places.includes(anchor(p,places)));
+    const intro=conversation(i,p,0,false);
+    assert.match(intro,/FICTIONAL STORY/);
+    assert.doesNotMatch(intro,/data-a="save"/);
+    assert.match(conversation(i,p,1,false),/data-a="save"/);
+    assert.doesNotMatch(conversation(i,p,0,true),/data-a="save"/);
+  }
+  for (const [i,p] of places.entries()) {
+    assert.ok(archives[p.id]);
+    assert.match(memorial(i,p,false),/50 knowledge/);
+  }
+});
+test('journal cannot read unseen stories at a distance',()=>{
+  const stops=[...places,...people];
+  for (const gps of [false,true]) {
+    const html=journal(stops,{},gps,()=>false);
+    assert.doesNotMatch(html,/data-a="(read|visit|save)"/);
+    assert.equal(html.match(/data-a="route"/g)?.length,stops.length);
+  }
 });

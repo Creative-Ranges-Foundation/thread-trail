@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<title>Thread Trail</title>
+<meta name="claude:search" content="Thread Trail is a walking map game for families. Players walk to war memorials and honour rolls around Sunbury, the Macedon Ranges, Hepburn, Mitchell and Mount Alexander, stitch a cloth patch at each one and fill a quilt. It shows a tilted 3D town map with a magpie guide, and has a practice mode with a joystick. Similar in style to location collecting games.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#2d3530">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%236f7a52%27/%3E%3Crect x=%275%27 y=%275%27 width=%2722%27 height=%2722%27 rx=%274%27 fill=%27none%27 stroke=%27%23c0524e%27 stroke-width=%272.5%27 stroke-dasharray=%274 3%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="lib/maplibre-gl.css">
+<link rel="stylesheet" href="game.css">
+</head>
+<body>
+<div id="map" aria-label="Map around you"></div>
+<div id="haze"></div>
+
+<header id="hud" hidden>
+  <button id="quiltBtn" class="pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" fill="currentColor"/></svg><b id="count">0</b><span id="total">of 0</span></button>
+  <span id="modeTag" class="pill"></span>
+</header>
+<p id="toast" role="status" aria-live="polite"></p>
+
+<div id="near" hidden>
+  <svg id="arrow" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4l11 29-11-7-11 7z" fill="#c0524e"/></svg>
+  <button id="nearText"><b></b><span></span></button>
+</div>
+<div id="pad" hidden aria-label="Walk"><i></i></div>
+<div id="side" hidden>
+  <button id="overBtn" aria-label="See the whole map"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
+  <button id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+</div>
+<button id="stitchBtn" class="go" hidden>Stitch this patch</button>
+<p id="credit">Map © OpenStreetMap contributors, Overture Maps Foundation</p>
+
+<section id="start" class="screen">
+  <div id="scene" aria-hidden="true"></div>
+  <div class="copy">
+    <h1>Thread Trail</h1>
+    <p>Walk to war memorials and honour rolls near you. Stitch a patch at each one, and fill your quilt.</p>
+    <button id="goReal" class="go">Start walking</button>
+    <button id="goPractice" class="alt">Practise from the couch</button>
+    <p class="small">Your location stays on this phone. It isn’t saved or sent anywhere.</p>
+  </div>
+</section>
+
+<div id="sheet" class="sheet" role="dialog" aria-modal="true" hidden><button class="x" aria-label="Close">×</button><div id="sheetBody"></div></div>
+<div id="sew" hidden role="dialog" aria-modal="true"></div>
+<script src="lib/maplibre-gl.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

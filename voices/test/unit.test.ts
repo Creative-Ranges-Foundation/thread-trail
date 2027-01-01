@@ -245,3 +245,21 @@ test('virtual starts use positions inside mapped Woodend and reject unreliable f
   assert.equal(localStart([0,0],250,m.tiles),false);
   assert.equal(localStart([2000,100],10,m.tiles),false);
 });
+
+import { Splashes, waterAt } from '../src/splash.ts';
+test('water follows the rendered triangles, with dry bridges and banks',()=>{
+  const pond=[0,0,0,10,0,0,0,0,-10], wet=new Set([0]);
+  assert.equal(waterAt(pond,wet,[2,3]),true);
+  assert.equal(waterAt(pond,wet,[9,9]),false);
+  assert.equal(waterAt([...pond,0,0,0,6,0,0,0,0,-6],wet,[2,3]),false);
+});
+test('moving feet alternate on water and ripples fade after stopping',()=>{
+  const s=new Splashes(),steps:number[]=[];
+  const tick=(t:number,speed:number,enabled=true)=>s.update(t,[0,0],0,speed,5,enabled,p=>{steps.push(p[0]);return true;});
+  tick(1,0);assert.equal(s.root.visible,false);
+  tick(2,14);tick(2.3,14);
+  assert.equal(s.root.visible,true);
+  assert.ok(steps[0]*steps[1]<0);
+  tick(3,0);assert.equal(s.root.visible,false);
+  tick(4,14,false);assert.equal(s.root.visible,false);
+});

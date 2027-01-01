@@ -197,7 +197,8 @@ async function start() {
   $('close').onclick=shut;
   const tell = (h: string, s: string, offer = false) => { open(`<h2>${esc(h)}</h2><p>${esc(s)}</p>${offer ? '<button class="go" data-a="practice">Play from anywhere</button><button class="alt" data-a="test">Run the speed test</button>' : ''}`); };
   const reachable = (p:Place) => {
-    if (mode === 'practice') return virtualReach(p,player.pos);
+    if (mode === 'practice') return virtualReach(p,player.pos) ||
+      (!!voices.find(v=>v.id===p.id)?.record && virtualReach(anchor(p,memorials),player.pos));
     if (mode !== 'gps' || away || !player.fixes || now()-lastSeen>30 || player.acc>50) return false;
     return inReach(p, player.pos, player.acc) ||
       (p.kind==='person' && inReach(anchor(p,memorials),player.pos,player.acc));
@@ -214,7 +215,7 @@ async function start() {
     const p = places[i];
     if (!seen[p.id] && !reachable(p)) return book();
     active = i; answers = 0;
-    open(p.kind==='person' ? conversation(i,p,0,!!seen[p.id]) : memorial(i,p,!!seen[p.id]),
+    open(p.kind==='person' ? conversation(i,p,0,!!seen[p.id]) : memorial(i,p,!!seen[p.id],places,seen),
       p.kind==='person' && !seen[p.id] ? pins[i].g : undefined);
   };
   const nextStory = () => places.map((p,i)=>({i,p,d:dist(player.pos,p.xy)}))
@@ -230,7 +231,10 @@ async function start() {
     const mat = pins[i].s.material;
     mat.map?.dispose(); mat.map=icon(i,true);
     avatar.discover(); updateScore();
-    const next=nextStory();
+    // Keep a guide and their memorial together, whichever the player opens first.
+    const pair=voices.find(v=>v.record && (v.id===p.id || v.record.site===p.id));
+    const linked=places.findIndex(q=>q.id===(pair?.id===p.id ? pair.record?.site : pair?.id) && !seen[q.id]);
+    const next=linked>=0 ? linked : nextStory();
     if (next>=0 && i===stop) choose(next);
     trail();
     open(receipt(p,places,seen,next) + (stored?'':'<p>Storage unavailable. Progress lasts only until you leave this page.</p>'));

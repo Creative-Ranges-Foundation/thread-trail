@@ -1,10 +1,11 @@
 import type { Place } from './places.ts';
 import type { XY } from './geo.ts';
 
-// Authored fiction. The positions are virtual meeting spots, not addresses.
+// All narrators are fictional. Guide records cite the historical material. The positions are virtual meeting spots, not addresses.
 export interface Voice {
   id: string; name: string; role: string; topic: string; xy: XY;
-  outfit: 'doctor'|'mum'|'dad'|'butcher'|'shop'|'army'|'navy'|'air';
+  record?: { site:string; subject:string; link:string; sources:[string,string][] };
+  outfit: 'guide'|'doctor'|'mum'|'dad'|'butcher'|'shop'|'army'|'navy'|'air';
   shirt: string; skin: string; hair: string;
   intro: string; questions: [string,string][];
 }
@@ -80,6 +81,51 @@ export const voices: Voice[] = [
       ['What do you tell them?', 'I tell them I’m an aircraft technician. A lot of my day is spent checking things alongside somebody else. When we finish, we count our tools together. Even a missing socket matters.'],
       ['Who taught you to count tools?', 'My aunt worked on aircraft too. At home she traced every spanner onto a board. When I was small I thought it was a puzzle. These days I teach apprentices, and I still start with her puzzle.']
     ]
+  },
+  {
+    id:'guide-rsl', name:'Mara', role:'RSL mural guide', topic:'RSL mural', xy:[-201,36],
+    outfit:'guide', shirt:'#88436b', skin:'#d59268', hair:'#482818',
+    record:{
+      site:'woodend-rsl-memorial', subject:'Private Sydney Allan Johnston',
+      link:'Named on the mural at the RSL, beside the collective memorial.',
+      sources:[['RSL mural transcription','https://www.hmdb.org/m.asp?m=313590'],
+        ['War memorial inscription','https://www.hmdb.org/m.asp?m=313593'],
+        ['Tower initials','https://www.hmdb.org/m.asp?m=313599']]
+    },
+    intro:'Two memorials here tell different parts of the story. The stone commemorates the fallen together. On the mural, one voice belongs to Private Sydney Allan Johnston.',
+    questions:[
+      ['What did he say?', 'The mural preserves his words about home. He said the experience had taught him a lot, especially how much he appreciated Woodend. What would you miss about home if you had to leave?'],
+      ['Where else can we look?', 'The clock tower’s First World War list includes S. A. Johnston. Matching initials are a clue. Before joining those records we would need another detail, like a service number.']
+    ]
+  },
+  {
+    id:'guide-tower', name:'Kit', role:'Clock tower guide', topic:'Nursing', xy:[-31,6],
+    outfit:'guide', shirt:'#006c72', skin:'#995332', hair:'#241926',
+    record:{
+      site:'woodend-clock-tower', subject:'Sister Agnes Coate',
+      link:'The tower transcription reads “Agnes Coates (Nurse)”. The biography linked to this tower uses Coate.',
+      sources:[['Tower inscription transcription','https://www.hmdb.org/m.asp?m=313599'],
+        ['Places of Pride · Sister Agnes Coate','https://placesofpride.awm.gov.au/stories/250261/agnes-coate-aans']]
+    },
+    intro:'A single letter makes this story tricky. A transcription of the tower lists nurse Agnes Coates. The Australian War Memorial’s Places of Pride story for this tower spells her surname Coate.',
+    questions:[
+      ['Where did Agnes nurse?', 'Agnes was born in Woodend in 1876. During the First World War she worked at Victoria War Hospital in Bombay, now Mumbai. Her next hospital was made of tents in northern Greece.'],
+      ['Who cared for her?', 'In 1918 Agnes fell ill herself. She received care in Egypt and recovered for a time in Geelong. In 1926 she was nursing again at Caulfield Repatriation Hospital in Victoria.']
+    ]
+  },
+  {
+    id:'guide-remembers', name:'Val', role:'Australia Remembers guide', topic:'Woodend', xy:[211,344],
+    outfit:'guide', shirt:'#324e97', skin:'#eab98a', hair:'#d0c6b7',
+    record:{
+      site:'woodend-australia-remembers', subject:'Private John William Richard McKemmish',
+      link:'Woodend-born Second World War veteran. His name has not been verified on this plaque.',
+      sources:[['DVA · Second World War Nominal Roll · VX149508','https://nominal-rolls.dva.gov.au/veteran?c=WW2&id=551103']]
+    },
+    intro:'This memorial remembers the district’s service in the Second World War. Here’s a Woodend name from the DVA roll, John William Richard McKemmish. We haven’t confirmed his name on the plaque.',
+    questions:[
+      ['How do we know he was local?', 'The roll gives Woodend as John’s birthplace in 1923. It lists Alphington as his locality when he enlisted in 1944. Two places in one record tell us about different moments in his life.'],
+      ['What was his posting?', 'John was an Australian Army private, service number VX149508. When he was discharged on 27 June 1946, his posting was 4 Australian Supply Depot Platoon. A final posting is just one snapshot of a service career.']
+    ]
   }
 ];
 
@@ -102,6 +148,9 @@ export function collect(seen: Ledger, place: Place) {
 // GPS routes stay on the original memorial trail. Conversations are virtual
 // and can be opened anywhere in their associated memorial's catchment.
 export function anchor(p:Place, memorials:Place[]) {
+  const site = voices.find(v=>v.id===p.id)?.record?.site;
+  const linked = memorials.find(m=>m.id===site);
+  if (linked) return linked;
   const d = (m:Place) => Math.hypot(m.xy[0]-p.xy[0],m.xy[1]-p.xy[1]);
   return memorials.reduce((a,b)=>d(a)<d(b)?a:b);
 }

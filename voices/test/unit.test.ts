@@ -1,5 +1,5 @@
 import { Color, Raycaster, Vector3 } from 'three';
-import { Avatar } from '../src/figures.ts';
+import { Avatar, storyteller } from '../src/figures.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -174,6 +174,20 @@ test('eye colours occupy a single face through a full idle turn', () => {
         const attr = (hit.object as import('three').Mesh).geometry.getAttribute('color');
         assert.equal(new Color().fromBufferAttribute(attr,hit.face!.a).getHex(),colour);
       }
+    }
+  }
+});
+
+test('each textured storyteller stays in one draw with a clear eye surface', () => {
+  for (const voice of voices) {
+    const model = storyteller(voice);
+    assert.equal(model.children.length,1);
+    for (const side of [-1,1]) {
+      const ray = new Raycaster(new Vector3(side*.089*1.28,1.44+.145*1.28,2),new Vector3(0,0,-1));
+      const [hit,next] = ray.intersectObject(model);
+      const rgb = (hit.object as import('three').Mesh).geometry.getAttribute('color');
+      assert.equal(new Color().fromBufferAttribute(rgb,hit.face!.a).getHex(),0xffffff,voice.name);
+      assert.ok(next.distance-hit.distance>.03,voice.name);
     }
   }
 });

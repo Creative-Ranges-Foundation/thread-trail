@@ -1,3 +1,4 @@
+import { locate, streetSheet, siteDetail, drawStreets } from './woodend.ts';
 import { Encounter, typeReply } from './dialogue.ts';
 import * as T from 'three';
 import { bearing, dist, projector, say, turn, type XY } from './geo.ts';
@@ -231,6 +232,19 @@ async function start() {
   };
   const book = () => open(journal(places,seen,mode==='gps',reachable));
   $('journal').onclick = book;
+  const selectSite=(i:number)=>{
+    $('siteDetail').innerHTML=siteDetail(memorials[i],i);
+    $('page').querySelectorAll<HTMLElement>('[data-site]').forEach(b=>
+      b.setAttribute('aria-pressed',String(Number(b.dataset.site)===i)));
+  };
+  $('streets').onclick=async ()=>{
+    const i=stop<memorials.length?stop:nearest();
+    open(streetSheet(memorials,i));
+    const root=$('atlas');
+    selectSite(i);
+    await drawStreets(root,m.tiles,memorials,[...player.pos],route?.geometry??[]);
+    if(root.isConnected) selectSite(Number($('siteTabs').querySelector<HTMLElement>('[aria-pressed=true]')!.dataset.site));
+  };
   let active = -1, answers = 0;
   const read = (i:number, talk=false) => {
     const p = places[i];
@@ -280,8 +294,11 @@ async function start() {
   const showResults = (h = 'Phone test results') => open(`<h2>${h}</h2><table>${results().map(([k, v]) => `<tr><th>${k}</th><td>${esc(String(v))}</td></tr>`).join('')}</table><button class="go" data-a="copy">Copy results</button>${stats.track.length ? '<button class="alt" data-a="track">Save my walk path</button><p class="src">The copied results don’t include where you went. The walk path does, so share it only if you’re happy to.</p>' : ''}<button class="alt" data-a="home">Back to start</button>`);
   $('menu').onclick = () => showResults();
   $('page').onclick = async e => {
+    const pin=(e.target as HTMLElement).closest<HTMLElement>('[data-site]');
+    if(pin) return selectSite(Number(pin.dataset.site));
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-a]'), a = b?.dataset.a; if (!a) return;
     const i = Number(b!.dataset.i);
+    if (a === 'navigate') { shut(); choose(i); trail(); return; }
     if (a === 'journal') return book();
     if (a === 'talk') return meet(i);
     if (a === 'finish') return shut();
@@ -305,15 +322,28 @@ async function start() {
 
   // ---------- modes ----------
   let testAt = 0; const peak = { calls: 0, tris: 0 }; let trailLine: XY[] = [];
-  const begin = async (k: Mode) => {
+  let startRequest=0;
+  const begin = async (k: Mode,at?:XY) => {
+    ++startRequest;
     if (watch !== null) { navigator.geolocation.clearWatch(watch); watch = null; } mode = k; document.body.dataset.mode = k; $('start').hidden = true; $('hud').hidden = false; awake(); setAuto(false); peak.calls = peak.tris = 0;
     if (k === 'gps') { const D = window.DeviceOrientationEvent as any; try { if (D?.requestPermission) await D.requestPermission(); } catch {} addEventListener('deviceorientationabsolute' in window ? 'deviceorientationabsolute' as any : 'deviceorientation', onTurn); player.fixes = 0; gps(); player.place([-150, 22], 1.3); }
-    else { player.place(k === 'test' ? places[0].xy : [-138, 26], 1.75); player.want = null; }
+    else { player.place(k === 'test' ? places[0].xy : at ?? [-138, 26], 1.75); player.want = null; }
     if (k === 'test') { setCam('adventure'); trailLine = []; let f = places[0].xy; for (const p of memorials.slice(1)) { const to = goal(p, f); trailLine.push(...(await router.walk({ from: f, to })).geometry); f = to; } testAt = now() + 3; stats.reset(); choose(1); }
     else { setCam('adventure'); choose(k === 'practice' ? Math.max(0,nextStory()) : nearest()); }
     cur.set = false; stats.reset(); updateScore(); trail();
   };
-  $('goGps').onclick = () => begin('gps'); $('goPractice').onclick = () => begin('practice'); $('goTest').onclick = () => begin('test');
+  $('goGps').onclick = () => begin('gps'); $('skipLocation').onclick=()=>begin('practice');
+  $('goPractice').onclick = async () => {
+    const request=++startRequest;
+    const button=$<HTMLButtonElement>('goPractice');
+    button.disabled=true;
+    button.textContent='Finding your starting point…';
+    const at=await locate(toXY,m.tiles);
+    if(request!==startRequest) return;
+    await begin('practice',at??undefined);
+    $('warn').textContent=at?'Started near you. Move with the joystick or Walk for me.':'Location unavailable or outside the map. Starting in central Woodend.';
+  };
+  $('goTest').onclick = () => begin('test');
 
   // ---------- each frame ----------
   let last = 0, slow = 0; const M = new T.Matrix4(), Q = new T.Quaternion(), UP = new T.Vector3(0, 1, 0), S = new T.Vector3(1, 1, 1), V = new T.Vector3();

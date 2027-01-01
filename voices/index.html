@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1c2b">
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="style.css?v=guides1">
+<link rel="stylesheet" href="style.css?v=woodend6">
 </head>
 <body>
 <canvas id="view" aria-label="3D view of Woodend"></canvas>
@@ -17,7 +17,7 @@
     <div class="statusbar"><button id="journal" class="panel"><i class="coin" aria-hidden="true"></i><b>Journal</b><span id="score"><span id="tokens"></span> <span id="points"></span></span></button><p id="count" role="status"></p></div>
   </header>
   <div class="cams panel" role="group" aria-label="View">
-    <button data-cam="adventure" aria-pressed="true">Walk</button><button data-cam="map" aria-pressed="false">Map</button><button data-cam="trail" aria-pressed="false">Trail</button>
+    <button data-cam="adventure" aria-pressed="true">Walk</button><button data-cam="map" aria-pressed="false">3D</button><button id="streets">Map</button><button data-cam="trail" aria-pressed="false">Trail</button>
   </div>
   <button id="found" class="go" hidden><small id="prompt">Talk to</small><span id="foundName"></span></button>
   <footer>
@@ -32,15 +32,16 @@
 
     <h2>Woodend Memorial Trail</h2><p class="hint">Collect stories for VOICES. Both modes earn the same tokens.</p>
     <div class="who" role="group" aria-label="Choose your explorer"><button data-who="a" aria-pressed="true">Ponytail</button><button data-who="b" aria-pressed="false">Short hair</button></div>
-    <button id="goPractice" class="go">Play from anywhere · No GPS ›</button>
+    <button id="goPractice" class="go">Play virtually · Start near me ›</button>
+    <button id="skipLocation" class="alt">Start in town without location</button>
     <button id="goGps" class="alt">Walk in Woodend with GPS</button>
     <button id="goTest" class="alt">Phone test  ·  75 seconds</button>
-    <p class="src">Fictional characters · Real memorials. Stop before reading. Your location stays on this phone.</p>
+    <p class="src">Virtual play checks your location once. Outside the map, start in town. Location stays on this phone.</p>
   </div>
 </section>
 <div id="sheet" tabindex="-1" role="dialog" aria-modal="true" aria-label="Details" hidden><button id="close" class="round" aria-label="Close">×</button><div id="page"></div></div>
 <p id="fail" hidden>The 3D view couldn’t start on this phone. Please tell us which phone and browser you used.</p>
-<script src="app.js?v=talk5"></script>
+<script src="app.js?v=woodend6"></script>
 </body>
 </html>
 

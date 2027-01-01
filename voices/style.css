@@ -189,3 +189,16 @@ header{gap:7px}
   .chat #page .choices button{min-height:36px;font-size:12px;line-height:1.1;padding:2px 4px}
   .chat #page{grid-template-columns:minmax(0,1fr) 35%}
 }
+#atlas{position:relative;border:2px solid #19364b;border-radius:8px;overflow:hidden;background:#dfe6cc}
+#atlas canvas{display:block;width:100%;height:auto}
+#atlas + small{font-size:10px}
+#atlas .sitePin,#siteTabs button{background:#19364b;color:white;min-height:36px;border:2px solid white;font-weight:600}
+#atlas .sitePin{position:absolute;transform:translate(-50%,-100%);width:36px;padding:0;margin:0;border-radius:50%;box-shadow:0 2px 4px #102c4855}
+#atlas .sitePin[aria-pressed=true],#siteTabs button[aria-pressed=true]{background:#ffc648;color:#162e40;border-color:#152e40}
+#siteTabs,.siteLinks{display:flex;gap:5px;margin:9px 0;flex-wrap:wrap}
+#siteTabs button{flex:1;font-size:13px;border-radius:6px;padding:3px}
+.siteLinks a{color:#135063;text-decoration:underline;font-size:13px;padding:7px 3px;font-weight:600}
+#sheet:has(#atlas){max-height:96dvh}
+#skipLocation{font-size:13px}
+#atlas .sitePin:after{content:"";position:absolute;bottom:-5px;left:11px;border:5px solid transparent;border-top-color:inherit;border-bottom:0}
+.towerPhoto{margin:6px 0;font-size:11px}.towerPhoto img{display:block;width:100%;height:auto;max-width:330px;border-radius:5px}.towerPhoto a{color:#125067}

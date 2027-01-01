@@ -191,3 +191,33 @@ test('each textured storyteller stays in one draw with a clear eye surface', () 
     }
   }
 });
+
+import { Performer, speechPose } from '../src/dialogue.ts';
+test('dialogue reacts to punctuation and keeps guide delivery restrained',()=>{
+  assert.equal(speechPose('Home.',5,false).mouth,0);
+  assert.equal(speechPose('A birthday?',8,false).warm,true);
+  assert.equal(speechPose('A birthday?',8,true).warm,false);
+  assert.equal(speechPose('A birthday?',8,false).question,true);
+  assert.ok(speechPose('test',41,true).gesture<speechPose('test',41,false).gesture);
+});
+test('all conversation models blink independently, gesture and return to rest',()=>{
+  const actors=[...voices.map(v=>new Performer(storyteller(v,true),true)),
+    new Performer(new Avatar('a',true).root,false),new Performer(new Avatar('b',true).root,false)];
+  for(const [i,actor] of actors.entries()){
+    const guide=!!voices[i]?.record;
+    const mesh=actor.model.getObjectByName('features')!.children[0] as import('three').Mesh;
+    const rgb=()=>mesh.geometry.attributes.color.array.slice();
+    const p={mouth:0,gesture:1,warm:false,question:false};
+    actor.pose(0,p,0,guide);
+    const neutral=rgb();
+    actor.pose(i<voices.length?2.25:4.1,p,0,guide);
+    assert.notDeepEqual(rgb(),neutral);
+    actor.pose(1,{...p,mouth:2},1,guide);
+    if(i<voices.length){
+      assert.notDeepEqual(rgb(),neutral);
+      assert.ok(actor.model.getObjectByName('leftElbow')!.rotation.x<-.5);
+    } else assert.deepEqual(rgb(),neutral);
+    actor.pose(1,p,0,guide);
+    assert.deepEqual(rgb(),neutral);
+  }
+});

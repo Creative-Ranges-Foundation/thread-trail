@@ -44,7 +44,7 @@ function fabric(mesh:T.Mesh, colour:string, step=.064, contrast=.16) {
 
 // Tile the front of the head in one plane. Each pixel belongs to just
 // one surface even with a low-precision depth buffer on mobile.
-function face(head: T.Group, skin: string, hair:string) {
+function face(head: T.Group, skin: string, hair:string, chat=false) {
   const skull = new T.BoxGeometry(.33,.37,.34);
   const front = skull.groups.find(g => g.materialIndex === 4)!; // +Z
   const indices = Array.from(skull.index!.array);
@@ -52,8 +52,13 @@ function face(head: T.Group, skin: string, hair:string) {
   skull.setIndex(indices);
   skull.clearGroups();
   put(head,skull,skin,0,.14,0);
+  // Isolate the face colours for conversation without touching the trail mesh.
+  const tiles = chat ? new T.Group() : head;
+  if (chat) { tiles.name='features'; head.add(tiles); }
   const xs = [-165,-96,-84,-73,-56,-44,-36,36,44,56,73,84,96,165];
+  if(chat) xs.splice(7,0,-23,23);
   const ys = [-45,46,60,98,105,146,163,169,182,325];
+  if(chat) { ys.splice(1,0,19,32); ys.splice(5,0,71); ys.splice(8,0,133); }
   for (let i=1;i<xs.length;i++) for (let j=1;j<ys.length;j++) {
     const l=xs[i-1], r=xs[i], b=ys[j-1], t=ys[j];
     const x=Math.abs(l+r)/2, y=(b+t)/2;
@@ -70,11 +75,20 @@ function face(head: T.Group, skin: string, hair:string) {
       l/1000,t/1000,.17, r/1000,t/1000,.17,
       l/1000,b/1000,.17, r/1000,b/1000,.17
     ],3));
-    put(head,tile,colour);
+    put(tiles,tile,colour);
   }
   detail(head,shade(skin,.93),0,.093,.181,.033,.037,.026);
   for (const side of [-1,1]) {
-    detail(head,shade(hair,.72),side*.067,.195,.18,.074,.016,.022).rotation.z=-side*.075;
+    const brow = detail(head,shade(hair,.72),side*.067,.195,.18,.074,.016,.022);
+    brow.rotation.z=-side*.075;
+    if(chat) {
+      const pivot = new T.Group();
+      pivot.name='brow'+side;
+      pivot.position.copy(brow.position);
+      brow.position.set(0,0,0);
+      head.add(pivot);
+      pivot.add(brow);
+    }
     detail(head,skin,side*.178,.124,.059,.043,.075,.046);
     detail(head,shade(skin,.68),side*.198,.122,.063,.014,.041,.026);
     for(let i=0;i<3;i++)
@@ -86,7 +100,7 @@ function face(head: T.Group, skin: string, hair:string) {
 export class Avatar {
   root = new T.Group(); private body = new T.Group(); private legs: T.Group[] = []; private knees: T.Group[] = []; private arms: T.Group[] = []; private head = new T.Group(); private tail?: T.Group; private phase = 0; private found = 0;
   readonly who: 'a' | 'b';
-  constructor(who: 'a' | 'b') {
+  constructor(who: 'a' | 'b', chat=false) {
     this.who = who;
     const a = who === 'a', skin = a ? '#f0bf98' : '#c98d62', hair = a ? '#5a3524' : '#2d211d', trousers = a ? '#8b7a57' : '#b79a66';
     this.root.add(this.body);
@@ -136,7 +150,7 @@ export class Avatar {
       put(this.body, box, '#ffbd4a', side*.152, 1.02, .2, [.068,.065,.02]);
     }
     put(this.body, box, '#81252a', 0, .82, 0, [.425,.09,.33]);
-    const h = this.head; h.position.y = 1.43; h.scale.setScalar(1.32); this.body.add(h); face(h, skin, hair); put(h, ball, hair, 0, .17, -.035, [.182, .185, .172]);
+    const h = this.head; h.position.y = 1.43; h.scale.setScalar(1.32); this.body.add(h); h.name="head"; face(h, skin, hair,chat); put(h, ball, hair, 0, .17, -.035, [.182, .185, .172]);
     fabric(detail(h,'#f4efe3',0,.29,-.01,.4,.16,.4),'#f4efe3',.05,.075);
     detail(h,'#b82a27',0,.222,-.01,.409,.026,.407);
     detail(h,'#af2424',0,.246,-.216,.21,.044,.022);
@@ -188,10 +202,23 @@ export function general(kind: string) {
 
 
 // Low-cost, original voxels. Uniforms indicate service only, with no rank or unit insignia.
-export function storyteller(v: import('./stories.ts').Voice) {
+export function storyteller(v: import('./stories.ts').Voice, chat=false) {
   const g = new T.Group(), cube = new T.BoxGeometry();
+  // Keep articulated parts separate only in the conversation view.
+  let parent=g;
+  const joint=(name:string,x:number,y:number) => {
+    if (!chat) return g;
+    const pivot=new T.Group();
+    pivot.name=name;
+    pivot.position.set(x,y,0);
+    g.add(pivot);
+    return pivot;
+  };
+  const neck=joint('head',0,1.44);
+  const arms=[joint('left',-.33,1.31),joint('right',.33,1.31)];
+  const elbows=[joint("leftElbow",-.33,1.085),joint("rightElbow",.33,1.085)];
   const block = (c:string, x:number,y:number,z:number,w:number,h:number,d:number) =>
-    put(g,cube,c,x,y,z,[w,h,d]);
+    put(parent,cube,c,x-parent.position.x,y-parent.position.y,z,[w,h,d]);
   const {outfit:o,skin,hair,shirt} = v, uniform = ['army','navy','air'].includes(o);
   const trousers = o === 'army' ? '#48532e' : '#233449';
   for (const side of [-1,1]) {
@@ -204,7 +231,12 @@ export function storyteller(v: import('./stories.ts').Voice) {
     block(shade(trousers,.64),side*.229,.5,0,.041,.204,.196);
     block(shade(trousers,1.58),side*.238,.57,0,.045,.049,.205);
     block(shade(trousers,1.55),x,.197,0,.228,.069,.282);
-    fabric(block(shirt,arm,1.16,0,.15,.41,.25),shirt,.066);
+    parent=arms[side<0?0:1];
+    if(chat) {
+      fabric(block(shirt,arm,1.219,0,.15,.292,.25),shirt,.066);
+      parent=elbows[side<0?0:1];
+      fabric(block(shirt,arm,1.034,0,.147,.158,.242),shirt,.066);
+    } else fabric(block(shirt,arm,1.16,0,.15,.41,.25),shirt,.066);
     block(shade(shirt,.6),arm,.934,0,.157,.042,.258);
     block(shade(shirt,1.36),arm,.983,0,.155,.025,.256);
     block(skin,arm,.82,0,.14,.186,.21);
@@ -213,6 +245,7 @@ export function storyteller(v: import('./stories.ts').Voice) {
       block('#403436',arm,.885,0,.15,.038,.218);
       block('#a9e2e8',arm-.077,.885,0,.022,.045,.069);
     }
+    parent=g;
   }
   fabric(block(shirt,0,1.08,0,.5,.65,.32),shirt,.064,o==='army'?.29:.13);
   block('#453128',0,.786,0,.51,.073,.335);
@@ -220,12 +253,14 @@ export function storyteller(v: import('./stories.ts').Voice) {
   const head=new T.Group();
   head.position.y=1.44;
   head.scale.setScalar(1.28);
-  face(head,skin,hair);
+  face(head,skin,hair,chat);
+  parent=neck;
+  head.position.y-=neck.position.y;
   // Bake the static head into the same draw call as the outfit.
   head.updateMatrix();
   for(const part of [...head.children]) {
     part.applyMatrix4(head.matrix);
-    g.add(part);
+    neck.add(part);
   }
   fabric(block(hair,0,1.655,-.133,.479,.411,.195),hair,.065,.23);
   const capped=uniform||o==='dad', long=['mum','shop','doctor'].includes(o);
@@ -252,6 +287,7 @@ export function storyteller(v: import('./stories.ts').Voice) {
   if(long) block(hair,0,1.35,-.19,.388,.3,.155);
   if(o==='mum') block(hair,0,1.818,-.246,.277,.236,.22);
   if(o==='butcher') block(hair,0,1.531,.233,.147,.032,.041);
+  parent=g;
   if(o==='mum'||o==='dad'||uniform) {
     block(shade(shirt,.62),0,1.076,.169,.028,.49,.025);
     for(const y of [.923,1.05,1.177]) block('#ffdc9c',0,y,.19,.024,.024,.016);
@@ -262,13 +298,18 @@ export function storyteller(v: import('./stories.ts').Voice) {
       block(shade(shirt,.7),s*.135,1.138,.174,.145,.135,.025);
       block(shade(shirt,1.24),s*.135,1.191,.194,.15,.033,.023);
     }
+    parent=neck;
     if(o==='mum') block('#ffd175',s*.247,1.544,.117,.037,.06,.029);
+    parent=g;
     if(o==='shop'||o==='butcher') block('#805534',s*.134,1.319,.189,.037,.14,.031);
-    if (o==='doctor'||o==='mum'||o==='shop') fabric(block(hair,s*.235,1.55,-.09,.065,.435,.259),hair,.068,.19);
+    if (o==='doctor'||o==='mum'||o==='shop') {
+      parent=neck;
+      fabric(block(hair,s*.235,1.55,-.09,.065,.435,.259),hair,.068,.19);
+      parent=g;
+    }
     if (o==='doctor') block('#19505a',s*.09,1.27,.17,.03,.26,.03);
     if (uniform) block('#ccd2bc',s*.126,1.225,.168,.13,.026,.018);
   }
-  block('#773e39',0,1.48,.22,.095,.017,.015);
   if (o==='doctor') block('#569195',0,1.14,.18,.19,.065,.05);
   if (o==='butcher'||o==='shop') {
     block(o==='shop'?'#1b5a54':'#fff4dc',0,1,.18,.39,.61,.04);
@@ -277,6 +318,7 @@ export function storyteller(v: import('./stories.ts').Voice) {
     for(const side of [-1,1]) block('#ffd788',side*.135,1.253,.213,.034,.033,.022);
   }
   if (uniform||o==='dad') {
+    parent=neck;
     const hat=o==='navy'?'#f8f4e8':shirt;
     fabric(block(hat,0,1.905,0,.55,.16,.5),hat,.071,.1);
     block(shade(trousers,1.3),0,1.866,0,.556,.033,.51);
@@ -288,12 +330,17 @@ export function storyteller(v: import('./stories.ts').Voice) {
     for(const side of [-1,1]) block('#ffc856',side*.055,1.27,.17,.022,.27,.018).rotation.z=side*-.33;
     block('#ffecc0',0,1.085,.18,.125,.135,.024);
     block('#0b3449',0,1.1,.195,.082,.03,.01);
+    parent=elbows[1];
     block('#813329',.335,.78,.13,.22,.285,.08);
     block('#fce5bd',.335,.78,.18,.165,.22,.014);
     for(const y of [.737,.772,.807,.842]) block('#9a6c45',.335,y,.193,.115,.011,.012);
     block('#ed5537',.38,.682,.193,.023,.069,.015);
   }
 
+  if(chat) elbows.forEach((elbow,i)=>{
+    elbow.position.sub(arms[i].position);
+    arms[i].add(elbow);
+  });
   join(g);
   return g;
 }

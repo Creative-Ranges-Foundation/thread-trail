@@ -165,7 +165,7 @@ async function start() {
     $('hud').style.visibility = '';
     canvas.inert = false;
   };
-  const open = (html:string, speaker?:T.Group) => {
+  const open = (html:string, speaker?:typeof voices[number]) => {
     const continuing = !!cancelReply && !!speaker;
     endReply();
     keys.clear(); setAuto(false);
@@ -178,8 +178,8 @@ async function start() {
       sheet.classList.add('chat');
       $('hud').style.visibility = 'hidden';
       canvas.inert = true;
-      if (!continuing) stage.start(avatar.root,speaker);
-      cancelReply = typeReply($('page'),still);
+      if (!continuing) stage.start(avatar.who,speaker);
+      cancelReply = typeReply($('page'),still,stage.cue);
       sheet.setAttribute('aria-label','Conversation');
       sheet.focus({preventScroll:true});
     } else {
@@ -216,7 +216,7 @@ async function start() {
     if (!seen[p.id] && !reachable(p)) return book();
     active = i; answers = 0;
     open(p.kind==='person' ? conversation(i,p,0,!!seen[p.id]) : memorial(i,p,!!seen[p.id],places,seen),
-      p.kind==='person' && !seen[p.id] ? pins[i].g : undefined);
+      p.kind==='person' && !seen[p.id] ? voices.find(v=>v.id===p.id) : undefined);
   };
   const nextStory = () => places.map((p,i)=>({i,p,d:dist(player.pos,p.xy)}))
     .filter(q=>!seen[q.p.id]).sort((a,b)=>a.d-b.d)[0]?.i ?? -1;
@@ -259,7 +259,7 @@ async function start() {
     if (a === 'ask0' || a === 'ask1') {
       if (i!==active) return;
       answers |= 1 << Number(a.slice(-1));
-      return open(conversation(i,places[i],answers,false,Number(a.slice(-1))),pins[i].g);
+      return open(conversation(i,places[i],answers,false,Number(a.slice(-1))),voices.find(v=>v.id===places[i].id));
     }
     if (a === 'save') return save(i);
     if (a === 'route') {

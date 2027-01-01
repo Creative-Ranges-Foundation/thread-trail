@@ -221,3 +221,16 @@ test('all conversation models blink independently, gesture and return to rest',(
     assert.deepEqual(rgb(),neutral);
   }
 });
+
+test('every collected person can replay both questions without another reward',()=>{
+  people.forEach((p,i)=>{
+    assert.match(conversation(i,p,0,true),/data-a="talk"/);
+    for(const last of [0,1]){
+      const reply=conversation(i,p,1<<last,false,last,true);
+      assert.ok(reply.includes(voices[i].questions[last][1]));
+      assert.match(reply,/data-a="finish"/);
+      assert.match(reply,new RegExp('data-a="ask'+(1-last)+'"'));
+      assert.doesNotMatch(reply,/data-a="save"|\+10 knowledge/);
+    }
+  });
+});

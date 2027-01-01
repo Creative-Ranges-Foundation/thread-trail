@@ -32,7 +32,7 @@ export function journal(stops:Place[], seen:Ledger, gps:boolean, nearby:(p:Place
     ${action('home',0,'Back to start')}`;
 }
 
-export function conversation(i:number, p:Place, answers:number, saved:boolean, last=answers===2?1:0) {
+export function conversation(i:number, p:Place, answers:number, saved:boolean, last=answers===2?1:0, replay=false) {
   const v = voices.find(v=>v.id===p.id)!;
   const label=v.record?'HISTORY GUIDE':'FICTIONAL STORY';
   if (saved) return `<p class="tag">${label} · ${esc(v.topic)}</p>
@@ -40,6 +40,7 @@ export function conversation(i:number, p:Place, answers:number, saved:boolean, l
     ${v.record?`<div class="archive"><b>${esc(v.record.subject)}</b><p>${esc(v.record.link)}</p>
       <small>Fictional guide · Historical sources</small><br>
       ${v.record.sources.map(([t,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a>`).join(' · ')}</div>`:''}
+    ${action("talk",i,"Talk again with "+esc(v.name),"go")}
     <p>“${esc(v.intro)}”</p>
     ${v.questions.map(([q,a])=>`<p class="question">${esc(q)}</p><p>“${esc(a)}”</p>`).join('')}
     ${action('journal',0,'Story journal')}`;
@@ -52,7 +53,7 @@ export function conversation(i:number, p:Place, answers:number, saved:boolean, l
       <button class="advance"></button></div>
     <div class="choices">${v.questions.map(([q],n)=>answers & (1<<n) ? '' :
       action('ask'+n,i,esc(q))).join('')}
-      ${answers?action('save',i,'Collect story · +10 knowledge','go'):''}</div>`;
+      ${!answers?'':replay?action('finish',i,'Finish conversation','go'):action('save',i,'Collect story · +10 knowledge','go')}</div>`;
 }
 
 export function memorial(i:number, p:Place, saved:boolean, stops:Place[]=[], seen:Ledger={}) {

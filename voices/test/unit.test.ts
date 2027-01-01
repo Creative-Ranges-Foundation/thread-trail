@@ -1,3 +1,5 @@
+import { Raycaster, Vector3 } from 'three';
+import { Avatar } from '../src/figures.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -132,5 +134,23 @@ test("each site has one linked guide with a sourced journal record",()=>{
     assert.ok(page.includes(v.record!.subject));
     assert.ok(v.record!.sources.length);
     assert.match(page,/Historical sources/);
+  }
+});
+
+test('both explorers have separate visible eye and heel surfaces', () => {
+  for (const who of ['a','b'] as const) {
+    const avatar = new Avatar(who);
+    avatar.root.updateMatrixWorld(true);
+    const check = (x:number,y:number,dir:number) => {
+      const ray = new Raycaster(new Vector3(x,y,-2*dir),new Vector3(0,0,dir));
+      const [front,behind] = ray.intersectObject(avatar.root);
+      assert.ok(behind.distance-front.distance > .003, who+' overlapping faces at '+x+','+y);
+    };
+    for (const side of [-1,1]) {
+      check(side*.089*1.32,1.43+.145*1.32,-1); // white
+      check(side*.059*1.32,1.43+.13*1.32,-1);  // pupil
+      check(side*.062*1.32,1.43+.155*1.32,-1); // glint
+      check(side*.11,.075,1);                 // heel
+    }
   }
 });

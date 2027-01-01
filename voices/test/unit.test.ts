@@ -63,7 +63,7 @@ test('existing memorials count and stories earn once across modes and reloads', 
   assert.equal(collect(loaded,people[0]),false);
   assert.deepEqual(totals(stops,loaded),{tokens:2,knowledge:60,memorials:1});
   for (const p of stops) collect(loaded,p);
-  assert.deepEqual(totals(stops,loaded),{tokens:11,knowledge:230,memorials:3});
+  assert.deepEqual(totals(stops,loaded),{tokens:14,knowledge:260,memorials:3});
   assert.match(receipt(places[0],stops,loaded,-1),/Woodend complete/);
 });
 
@@ -77,12 +77,12 @@ test('virtual auto-walk can reach every story from every other stop',async()=>{
   }
 });
 
-test('all characters have a memorial meeting area, two questions and fiction labels',()=>{
+test('all characters have a memorial meeting area, two questions and accurate story labels',()=>{
   for(const [i,p] of people.entries()) {
     assert.equal(voices[i].questions.length,2);
     assert.ok(places.includes(anchor(p,places)));
     const intro=conversation(i,p,0,false);
-    assert.match(intro,/FICTIONAL STORY/);
+    assert.match(intro,voices[i].record?/HISTORY GUIDE/:/FICTIONAL STORY/);
     assert.doesNotMatch(intro,/data-a="save"/);
     assert.match(conversation(i,p,1,false),/data-a="save"/);
     assert.doesNotMatch(conversation(i,p,0,true),/data-a="save"/);
@@ -117,4 +117,20 @@ test('each live reply replaces the previous line in either order, journal keeps 
     for(const [,a] of v.questions) assert.ok(saved.includes(a));
     assert.doesNotMatch(saved,/class="speech"/);
   });
+});
+
+test("each site has one linked guide with a sourced journal record",()=>{
+  const stops=[...places,...people];
+  for(const [i,site] of places.entries()) {
+    const guides=voices.filter(v=>v.record?.site===site.id);
+    assert.equal(guides.length,1);
+    const v=guides[0], index=stops.findIndex(p=>p.id===v.id);
+    assert.equal(anchor(stops[index],places),site);
+    assert.ok(virtualReach(site,v.xy));
+    assert.ok(memorial(i,site,true,stops).includes(v.name));
+    const page=conversation(index,stops[index],0,true);
+    assert.ok(page.includes(v.record!.subject));
+    assert.ok(v.record!.sources.length);
+    assert.match(page,/Historical sources/);
+  }
 });

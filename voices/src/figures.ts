@@ -114,6 +114,14 @@ export function storyteller(v: import('./stories.ts').Voice) {
     block(trousers,0,1.84,.21,.51,.045,.25);
     block('#efc45b',0,1.92,.26,.074,.056,.02);
   }
+  if (o==='guide') {
+    // Gold lanyard, visitor badge and a pocket notebook.
+    for(const side of [-1,1]) block('#ffc856',side*.055,1.27,.17,.022,.27,.018).rotation.z=side*-.33;
+    block('#ffecc0',0,1.085,.18,.125,.135,.024);
+    block('#0b3449',0,1.1,.195,.082,.03,.01);
+    block('#813329',.335,.78,.13,.22,.285,.08);
+    block('#fce5bd',.335,.78,.18,.165,.22,.014);
+  }
   if (o==='army') for(const x of [-.16,.04,.17]) block('#424c30',x,1.08+x*.4,.165,.09,.075,.02);
   join(g);
   return g;

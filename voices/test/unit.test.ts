@@ -1,4 +1,4 @@
-import { Raycaster, Vector3 } from 'three';
+import { Color, Raycaster, Vector3 } from 'three';
 import { Avatar } from '../src/figures.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -150,7 +150,30 @@ test('both explorers have separate visible eye and heel surfaces', () => {
       check(side*.089*1.32,1.43+.145*1.32,-1); // white
       check(side*.059*1.32,1.43+.13*1.32,-1);  // pupil
       check(side*.062*1.32,1.43+.155*1.32,-1); // glint
-      check(side*.11,.075,1);                 // heel
+      check(side*.11,.045,1);                 // heel
+    }
+  }
+});
+
+test('eye colours occupy a single face through a full idle turn', () => {
+  for (const who of ['a','b'] as const) {
+    const avatar = new Avatar(who);
+    for (let i=0;i<32;i++) {
+      avatar.update(1/60,0,i*Math.PI/8);
+      avatar.root.updateMatrixWorld(true);
+      const head = avatar['head'];
+      for (const s of [-1,1]) for (const [x,y,colour] of [
+        [.089,.145,0xffffff], [.059,.13,0x5b3418], [.062,.155,0xfffbee]
+      ]) {
+        const point = head.localToWorld(new Vector3(s*x,y,.17));
+        const origin = new Vector3(-1,1.7,3);
+        const ray = new Raycaster(origin,point.clone().sub(origin).normalize());
+        const [hit,next] = ray.intersectObject(avatar.root);
+        assert.ok(hit.point.distanceTo(point)<1e-5);
+        assert.ok(next.distance-hit.distance>.04);
+        const attr = (hit.object as import('three').Mesh).geometry.getAttribute('color');
+        assert.equal(new Color().fromBufferAttribute(attr,hit.face!.a).getHex(),colour);
+      }
     }
   }
 });

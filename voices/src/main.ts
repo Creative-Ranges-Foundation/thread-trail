@@ -1,3 +1,4 @@
+import { Splashes } from './splash.ts';
 import { locate, streetSheet, siteDetail, drawStreets } from './woodend.ts';
 import { Encounter, typeReply } from './dialogue.ts';
 import * as T from 'three';
@@ -28,6 +29,10 @@ async function start() {
   const ground = new T.Mesh(new T.PlaneGeometry(6000, 6000), new T.MeshLambertMaterial({ color: '#86d54e', depthTest: false, depthWrite: false })); ground.rotation.x = -Math.PI / 2; ground.renderOrder = -10; ground.receiveShadow = true; scene.add(ground);
   pave(ground.material);
   const world = new World('world', m.tiles); scene.add(world.group);
+
+  const splashes=new Splashes();
+  scene.add(splashes.root);
+  const wet=(at:XY)=>world.onWater(at);
 
   // ---------- places ----------
   const icon = (i: number, done: boolean) => {
@@ -368,6 +373,8 @@ async function start() {
       else { mode = null; document.body.dataset.mode = ''; $('count').textContent = ''; showResults('Speed test finished'); }
     }
     const [x, y] = player.pos; avatar.root.position.set(x, 0, -y); avatar.root.rotation.y = mode ? Math.PI - player.heading : -1.05; const big = cam === 'adventure' ? 1 : cam === 'map' ? 5 * zoom : 22; avatar.root.scale.setScalar(big); avatar.update(dt, mode === 'test' ? 3 : player.speed / Math.max(1, big * .5), t);
+    splashes.update(t,player.pos,player.heading,player.speed,big,
+      mode==='practice' && cam!=='trail' && sheet.hidden && !still,wet);
     if (cam === 'adventure' && t - lookAt / 1000 > 4 && !touch.size) { look *= Math.exp(-dt * 2); lookUp *= Math.exp(-dt * 2); }
     const fov = pose(), k = cur.set ? 1 - Math.exp(-dt * (cam === 'adventure' ? 5 : 4)) : 1; if (player.jumped) { cur.set = false; player.jumped = false; } cur.p.lerp(at, k); cur.a.lerp(aim, k); cur.fov += (fov - cur.fov) * k; cur.set = true;
     eye.position.copy(cur.p); eye.lookAt(cur.a); if (Math.abs(eye.fov - cur.fov) > .01) { eye.fov = cur.fov; eye.updateProjectionMatrix(); } sky.position.copy(eye.position);

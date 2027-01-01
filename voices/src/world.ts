@@ -1,3 +1,4 @@
+import { waterAt } from './splash.ts';
 // Streams world tiles and turns them into meshes. Knows nothing about GPS or map providers.
 import * as T from 'three';
 import { dist, type XY } from './geo.ts';
@@ -120,6 +121,15 @@ export class World {
   private live = new Map<string, T.Group | 'loading'>(); private names = new Map<string, World['streets']>(); private busy = 0; private wait = new Map<string, number>();
   constructor(private base: string, private tiles: Record<string, [number, number, number, number]>) {}
   static far([a, b, c, d]: number[], p: XY) { return Math.hypot(Math.max(a - p[0], 0, p[0] - c), Math.max(b - p[1], 0, p[1] - d)); }
+  onWater(at:XY){
+    for(const [key,tile] of this.live){
+      if(tile==='loading'||World.far(this.tiles[key],at)>.1) continue;
+      const ground=tile.children[0] as T.Mesh;
+      const wet:Set<number>=ground.userData.water;
+      if(wet.size && waterAt(ground.geometry.attributes.position.array,wet,at)) return true;
+    }
+    return false;
+  }
   get ready() { return !this.busy; }
   update(p: XY, radius: number) {
     const near = Object.entries(this.tiles).map(([k, b]) => [k, World.far(b, p)] as const).sort((a, b) => a[1] - b[1]);
@@ -144,7 +154,12 @@ export class World {
   }
   private async build(d: Tile) {
     const out = new T.Group(), g = new Mesher(), b = new Mesher();
-    for (const [k, r] of d.areas) flat(g, pts(r), 0, col[k as 'park']);
+    const water=new Set<number>();
+    for (const [k,r] of d.areas) {
+      const start=g.p.length;
+      flat(g,pts(r),0,col[k as 'park']);
+      if(k==='water') for(let i=start;i<g.p.length;i+=9) water.add(i);
+    }
     const lines = d.roads.map(r => [r[0], r[1] / 10, pts(r[3])] as const);
     for (const [c, w, l] of lines) if (c === 0 || c === 1) strip(g, l, w + (w > 4 ? 5 : 1), col.verge);       // decorative; routing never uses it
     for (const [c, w, l] of lines) if (c === 2) strip(g, l, w, col.path);
@@ -152,7 +167,7 @@ export class World {
     for (const [c, , l] of lines) if (c === 0) strip(g, l, .18, col.line);
     for (const x of d.buildings) building(b, x);
     await new Promise(f => setTimeout(f));
-    const ground = new T.Mesh(g.geometry(false), groundMat); ground.renderOrder = -5; ground.receiveShadow = true; out.add(ground);
+    const ground = new T.Mesh(g.geometry(false), groundMat); ground.userData.water=water; ground.renderOrder = -5; ground.receiveShadow = true; out.add(ground);
     if (b.p.length) { const m = new T.Mesh(b.geometry(true), buildingMat); m.castShadow = m.receiveShadow = true; out.add(m); }
     const M = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0);
     TREES.forEach((_, k) => {

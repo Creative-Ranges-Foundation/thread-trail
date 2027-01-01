@@ -117,9 +117,30 @@ async function start() {
   document.querySelectorAll<HTMLElement>('[data-cam]').forEach(b => b.onclick = () => setCam(b.dataset.cam as Cam)); document.querySelectorAll<HTMLElement>('[data-who]').forEach(b => b.onclick = () => wear(b.dataset.who as 'a'));
   const resize = () => { gl.setSize(innerWidth, innerHeight, false); eye.aspect = innerWidth / innerHeight; eye.setViewOffset(innerWidth, innerHeight, 0, innerHeight > innerWidth ? innerHeight * .13 : 0, innerWidth, innerHeight); eye.updateProjectionMatrix(); }; addEventListener('resize', resize); resize();
   const touch = new Map<number, [number, number]>();
-  canvas.onpointerdown = e => { touch.set(e.pointerId, [e.clientX, e.clientY]); canvas.setPointerCapture(e.pointerId); };
-  canvas.onpointermove = e => { const o = touch.get(e.pointerId); if (!o) return; const gap = () => { const [a, b] = [...touch.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); }, g0 = touch.size === 2 ? gap() : 0; touch.set(e.pointerId, [e.clientX, e.clientY]); if (g0) { zoom = Math.max(.5, Math.min(2.2, zoom * g0 / Math.max(20, gap()))); return; } const dx = (e.clientX - o[0]) * .006; if (cam === 'adventure') { look += dx; lookUp = Math.max(-.6, Math.min(1.6, lookUp + (e.clientY - o[1]) * .006)); lookAt = performance.now(); } else spin += dx; };
-  canvas.onpointerup = canvas.onpointercancel = e => { touch.delete(e.pointerId); }; canvas.onwheel = e => { zoom = Math.max(.5, Math.min(2.2, zoom * Math.exp(e.deltaY * .001))); };
+  let tap:[number,number]|undefined;
+  canvas.onpointerdown = e => {
+    tap=touch.size ? undefined : [e.clientX,e.clientY];
+    touch.set(e.pointerId, [e.clientX, e.clientY]); canvas.setPointerCapture(e.pointerId); };
+  canvas.onpointermove = e => {
+    if(tap && Math.hypot(e.clientX-tap[0],e.clientY-tap[1])>10) tap=undefined;
+    const o = touch.get(e.pointerId); if (!o) return; const gap = () => { const [a, b] = [...touch.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); }, g0 = touch.size === 2 ? gap() : 0; touch.set(e.pointerId, [e.clientX, e.clientY]); if (g0) { zoom = Math.max(.5, Math.min(2.2, zoom * g0 / Math.max(20, gap()))); return; } const dx = (e.clientX - o[0]) * .006; if (cam === 'adventure') { look += dx; lookUp = Math.max(-.6, Math.min(1.6, lookUp + (e.clientY - o[1]) * .006)); lookAt = performance.now(); } else spin += dx; };
+  canvas.onpointercancel = e => { tap=undefined; touch.delete(e.pointerId); };
+  canvas.onpointerup = e => {
+    const start=tap;
+    tap=undefined;
+    if(!touch.delete(e.pointerId) || !start || Math.hypot(e.clientX-start[0],e.clientY-start[1])>10) return;
+    if(!sheet.hidden || (mode!=='practice' && mode!=='gps')) return;
+    const rect=canvas.getBoundingClientRect();
+    const ray=new T.Raycaster();
+    ray.setFromCamera(new T.Vector2(2*(e.clientX-rect.left)/rect.width-1,1-2*(e.clientY-rect.top)/rect.height),eye);
+    const hits=pins.flatMap(({person,g,s},i)=>{
+      if(!person) return [];
+      const hit=ray.intersectObjects([g,s].filter(obj=>obj.visible),true)[0];
+      return hit ? [{i,d:hit.distance}] : [];
+    }).sort((a,b)=>a.d-b.d);
+    if(hits.length) meet(hits[0].i);
+  };
+  canvas.onwheel = e => { zoom = Math.max(.5, Math.min(2.2, zoom * Math.exp(e.deltaY * .001))); };
 
   // ---------- practice controls ----------
   const keys = new Set<string>(), stick = { x: 0, y: 0, id: -1 }; let auto = false;
@@ -211,12 +232,19 @@ async function start() {
   const book = () => open(journal(places,seen,mode==='gps',reachable));
   $('journal').onclick = book;
   let active = -1, answers = 0;
-  const read = (i:number) => {
+  const read = (i:number, talk=false) => {
     const p = places[i];
     if (!seen[p.id] && !reachable(p)) return book();
     active = i; answers = 0;
-    open(p.kind==='person' ? conversation(i,p,0,!!seen[p.id]) : memorial(i,p,!!seen[p.id],places,seen),
-      p.kind==='person' && !seen[p.id] ? voices.find(v=>v.id===p.id) : undefined);
+    const chatting=p.kind==='person' && (talk || !seen[p.id]);
+    open(p.kind==='person' ? conversation(i,p,0,!chatting) : memorial(i,p,!!seen[p.id],places,seen),
+      chatting ? voices.find(v=>v.id===p.id) : undefined);
+  };
+  const meet = (i:number) => {
+    const p=places[i];
+    if(seen[p.id] || reachable(p)) return read(i,true);
+    open(`<h2>${esc(p.name)}</h2><p>Get closer to start a conversation.</p>
+      <button class="go" data-a="route" data-i="${i}">${mode==='practice'?'Walk for me':'Show route'}</button>`);
   };
   const nextStory = () => places.map((p,i)=>({i,p,d:dist(player.pos,p.xy)}))
     .filter(q=>!seen[q.p.id]).sort((a,b)=>a.d-b.d)[0]?.i ?? -1;
@@ -241,7 +269,7 @@ async function start() {
   };
   const trail = () => { $('stops').innerHTML = memorials.map((p, i) => `<button data-stop="${i}" aria-label="${esc(p.name)}${seen[p.id] ? ', found' : ''}" class="${seen[p.id] ? 'done' : ''}" aria-pressed="${i === stop}">${seen[p.id] ? '✓' : i + 1}</button>`).join(''); };
   $('stops').onclick = e => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-stop]'); if (b) { choose(+b.dataset.stop!); trail(); } };
-  let near = -1; $('found').onclick = () => { if (near >= 0) { navigator.vibrate?.(30); read(near); } };
+  let near = -1; $('found').onclick = () => { if (near >= 0) { navigator.vibrate?.(30); read(near,true); } };
   const results = () => {
     const s = stats.sum(), b = stats.battery, g = stats.gps, a = [...g.acc].sort((x, y) => x - y), used = b ? Math.round((b.from - b.now) * 100) : 0;
     const app = matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone;
@@ -255,11 +283,13 @@ async function start() {
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-a]'), a = b?.dataset.a; if (!a) return;
     const i = Number(b!.dataset.i);
     if (a === 'journal') return book();
+    if (a === 'talk') return meet(i);
+    if (a === 'finish') return shut();
     if (a === 'read' || a === 'visit') return read(i);
     if (a === 'ask0' || a === 'ask1') {
       if (i!==active) return;
       answers |= 1 << Number(a.slice(-1));
-      return open(conversation(i,places[i],answers,false,Number(a.slice(-1))),voices.find(v=>v.id===places[i].id));
+      return open(conversation(i,places[i],answers,false,Number(a.slice(-1)),!!seen[places[i].id]),voices.find(v=>v.id===places[i].id));
     }
     if (a === 'save') return save(i);
     if (a === 'route') {
@@ -319,7 +349,7 @@ async function start() {
       if (q.person) {
         const range = dist(q.p.xy,player.pos);
         q.g.visible = !!mode && mode!=='test' && cam!=='trail' && range<160;
-        q.s.visible = !!mode && mode!=='test' && (i===stop || (!seen[q.p.id] && (cam==='map' || (cam==='adventure' && range<42))));
+        q.s.visible = !!mode && mode!=='test' && (i===stop || ((!seen[q.p.id] || reachable(q.p)) && (cam==='map' || (cam==='adventure' && range<42))));
         q.ring.visible = q.s.visible && cam!=='trail';
         if (q.g.visible) q.g.rotation.y = Math.atan2(x-q.p.xy[0],q.p.xy[1]-y);
       }
@@ -332,12 +362,13 @@ async function start() {
         $('turn').dataset.turn = s.turn; $('how').textContent = s.turn === 'arrive' ? destination().name : s.text; $('far').textContent = `In ${say(to)}`; $('left').textContent = `${say(a.left)} · ${Math.max(1, Math.round(a.left / 72))} min`;
         if (mode !== 'test' && a.off > 30) { if (!offSince) offSince = t; else if (t - offSince > (mode === 'gps' ? 10 : 2)) plan(); } else offSince = 0;
         near = !mode || mode==='test' ? -1 : !seen[places[stop].id] && reachable(places[stop]) ? stop : auto ? -1 :
-          places.map((p,i)=>({p,i})).filter(({p})=>!seen[p.id] && reachable(p))
-            .sort((a,b)=>dist(a.p.xy,player.pos)-dist(b.p.xy,player.pos))[0]?.i ?? -1;
+          places.map((p,i)=>({p,i})).filter(({p})=>(!seen[p.id] || p.kind==='person') && reachable(p))
+            .sort((a,b)=>Number(!!seen[a.p.id])-Number(!!seen[b.p.id]) ||
+              dist(a.p.xy,player.pos)-dist(b.p.xy,player.pos))[0]?.i ?? -1;
         $('found').hidden = near < 0;
         if (near>=0) {
           const p = places[near];
-          $('prompt').textContent = (mode==='gps'?'Stop safely · ':'')+(p.kind==='person'?'Talk to':'Visit memorial');
+          $('prompt').textContent = (mode==='gps'?'Stop safely · ':'')+(p.kind==='person'?(seen[p.id]?'Talk again with':'Talk to'):'Visit memorial');
           $('foundName').textContent = p.name;
         }
         if (mode==='practice') {

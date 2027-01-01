@@ -234,3 +234,14 @@ test('every collected person can replay both questions without another reward',(
     }
   });
 });
+
+import { localStart, references } from '../src/woodend.ts';
+test('virtual starts use positions inside mapped Woodend and reject unreliable fixes',()=>{
+  for(const p of places){
+    assert.ok(localStart(p.xy,15,m.tiles));
+    assert.match(references(p),/Street View/);
+    assert.ok(references(p).includes(p.lat+','+p.lng));
+  }
+  assert.equal(localStart([0,0],250,m.tiles),false);
+  assert.equal(localStart([2000,100],10,m.tiles),false);
+});

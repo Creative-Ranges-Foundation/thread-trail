@@ -1,3 +1,4 @@
+import { references } from "./woodend.ts";
 import type { Place } from './places.ts';
 import { archives, knowledge, totals, voices, type Ledger } from './stories.ts';
 
@@ -61,7 +62,7 @@ export function memorial(i:number, p:Place, saved:boolean, stops:Place[]=[], see
   const index=stops.findIndex(q=>q.id===guide?.id);
   const record = archives[p.id];
   return `<p class="tag">MEMORIAL · WOODEND</p><h2>${esc(p.name)}</h2>
-    <p class="care">${esc(p.note)}</p>${p.facts.map(f=>`<p>${esc(f)}</p>`).join('')}
+    ${references(p)}<p class="care">${esc(p.note)}</p>${p.facts.map(f=>`<p>${esc(f)}</p>`).join('')}
     ${guide?.record && index>=0?action(seen[guide.id]?'read':'route',index,
       (seen[guide.id]?'Read':'Meet '+esc(guide.name))+' · '+esc(guide.record.subject)):''}
     ${record?`<div class="archive"><h3>${esc(record[0])}</h3><p>${esc(record[1])}</p><a class="src" href="${esc(record[3])}" target="_blank" rel="noopener noreferrer">${esc(record[2])}</a></div>`:''}
